@@ -1,0 +1,50 @@
+{% extends "section.html" %}
+
+{% block section_content %}
+  <div class="section-card filter-panel">
+    <form class="site-search-form" method="get" action="{% url 'search' %}" role="search" aria-label="Поиск по сайту">
+      <div class="form-field">
+        {{ search_form.q.label_tag }}
+        {{ search_form.q }}
+        {{ search_form.q.errors }}
+      </div>
+      <div class="form-actions">
+        <button class="pill pill--primary" type="submit">Найти</button>
+      </div>
+    </form>
+  </div>
+
+  {% if query %}
+    <section aria-labelledby="search-results-title">
+      <h2 class="search-results-title" id="search-results-title">Результаты поиска</h2>
+      {% if departments or programs or documents %}
+        {% url 'about' as about_url %}
+        {% url 'directions' as directions_url %}
+        <ul class="section-grid section-grid--list search-results">
+          {% for department in departments %}
+            <li class="section-card search-result">
+              <span class="result-kind">Кафедра</span>
+              <h3><a class="section-link" href="{{ about_url }}#department-{{ department.pk }}">{{ department.name }}</a></h3>
+            </li>
+          {% endfor %}
+          {% for program in programs %}
+            <li class="section-card search-result">
+              <span class="result-kind">Направление подготовки · {{ program.code }}</span>
+              <h3><a class="section-link" href="{{ directions_url }}#program-{{ program.pk }}">{{ program.title }}</a></h3>
+            </li>
+          {% endfor %}
+          {% for document in documents %}
+            <li class="section-card search-result">
+              <span class="result-kind">Документ · {{ document.get_section_display }}</span>
+              <h3><a class="section-link" href="{% url document.section %}#document-{{ document.pk }}">{{ document.title }}</a></h3>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="section-card section-empty">По запросу «{{ query }}» ничего не найдено.</p>
+      {% endif %}
+    </section>
+  {% elif not search_form.errors %}
+    <p class="section-card section-empty">Введи название, код программы или слово из описания, чтобы начать поиск.</p>
+  {% endif %}
+{% endblock %}

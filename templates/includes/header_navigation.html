@@ -1,0 +1,21 @@
+<ul class="container nav-list header-nav-list">
+  {% for item in site_navigation %}
+    <li class="header-nav-group">
+      <a class="nav-item header-nav-link" href="{% url item.slug %}"{% if item.current %} aria-current="{{ item.current }}"{% endif %}>
+        {{ item.label }}
+      </a>
+      {% if item.children %}
+        <button class="header-button subnav-toggle" type="button" aria-controls="subnav-{{ item.slug }}" aria-expanded="false" aria-label="Подразделы «{{ item.label }}»" hidden>
+          <span class="chevron-icon" aria-hidden="true"></span>
+        </button>
+        <ul class="nav-list header-subnav" id="subnav-{{ item.slug }}">
+          {% for slug, target, label in item.children %}
+            <li>
+              <a class="nav-item" href="{% url slug %}{% if target %}#{{ target }}{% endif %}"{% if not target and request.resolver_match.url_name == slug %} aria-current="page"{% endif %}>{{ label }}</a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </li>
+  {% endfor %}
+</ul>

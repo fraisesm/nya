@@ -1,0 +1,43 @@
+{% extends "section.html" %}
+
+{% block section_lead %}
+  <p>Расписание занятий, документы и университетские сервисы для учёбы.</p>
+{% endblock %}
+
+{% block section_content %}
+  <div class="section-grid">
+    <section class="section-card" aria-labelledby="student-schedule">
+      <h2 id="student-schedule">Расписание</h2>
+      <p>Откройте расписание РГЭУ (РИНХ) и найдите свою учебную группу.</p>
+      <ul class="content-links">
+        <li><a class="section-link" href="{{ official_links.schedule }}">Открыть расписание занятий</a></li>
+      </ul>
+    </section>
+
+    <section class="section-card section-card--blue" aria-labelledby="student-documents">
+      <h2 id="student-documents">Документы</h2>
+      {% if documents %}{% include "includes/documents.html" %}{% endif %}
+      <ul class="content-links">
+        <li><a class="section-link" href="{{ official_links.student_documents }}">Документы для студентов на сайте университета</a></li>
+        <li><a class="section-link" href="{{ official_links.student_center }}">Студенческий МФЦ — справки и заявления</a></li>
+      </ul>
+    </section>
+
+    <section class="section-card" aria-labelledby="student-resources">
+      <h2 id="student-resources">Полезные ресурсы</h2>
+      <ul class="content-links">
+        <li><a class="section-link" href="{{ official_links.library }}">Библиотека РГЭУ (РИНХ)</a></li>
+        <li><a class="section-link" href="{{ official_links.student_portal }}">Портал возможностей студентов</a></li>
+        <li><a class="section-link" href="{% url 'dean-office' %}">Деканат факультета</a></li>
+      </ul>
+    </section>
+
+    <section class="section-card" aria-labelledby="student-notices-title">
+      <h2 id="student-notices-title">Объявления</h2>
+      <ul class="content-links">
+        <li><a class="section-link" href="{{ official_links.student_notices }}">Объявления для студентов РГЭУ (РИНХ)</a></li>
+        <li><a class="section-link" href="{{ official_links.calendar }}">Календарь мероприятий университета</a></li>
+      </ul>
+    </section>
+  </div>
+{% endblock %}

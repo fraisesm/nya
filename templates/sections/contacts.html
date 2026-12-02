@@ -1,0 +1,57 @@
+{% extends "section.html" %}
+
+{% block section_lead %}
+  <p>Деканат факультета, приёмная комиссия и форма обратной связи.</p>
+{% endblock %}
+
+{% block section_content %}
+  <div class="section-grid">
+    <section class="section-card" aria-labelledby="deans-office">
+      <h2 id="deans-office">Деканат</h2>
+      <dl class="fact-list">
+        <dt>Адрес</dt><dd>{{ dean_office.address }}, каб. {{ dean_office.room }}</dd>
+        <dt>Телефон</dt><dd><a class="section-link" href="tel:{{ dean_office.phone_link }}">{{ dean_office.phone }}</a></dd>
+        <dt>Электронная почта</dt><dd><a class="section-link" href="mailto:{{ dean_office.email }}">{{ dean_office.email }}</a></dd>
+      </dl>
+      <ul class="content-links">
+        <li><a class="section-link" href="{{ official_links.campus_map }}">Главный корпус на карте</a></li>
+        <li><a class="section-link" href="{% url 'dean-office' %}#full-time-office">Очный деканат — часы работы</a></li>
+        <li><a class="section-link" href="{% url 'dean-office' %}#part-time-office">Заочный деканат — часы работы</a></li>
+      </ul>
+    </section>
+    <section class="section-card section-card--blue" aria-labelledby="admissions-office">
+      <h2 id="admissions-office">Приёмная комиссия</h2>
+      <dl class="fact-list">
+        <dt>Адрес</dt><dd>{{ dean_office.address }}, 1-й этаж, каб. 108</dd>
+        <dt>Электронная почта</dt><dd><a class="section-link" href="mailto:pk@rsue.ru">pk@rsue.ru</a></dd>
+      </dl>
+      <ul class="content-links">
+        <li><a class="section-link" href="{{ official_links.admissions }}">Телефоны и часы работы приёмной комиссии</a></li>
+      </ul>
+    </section>
+  </div>
+
+  <section class="section-card feedback-card" id="feedback" aria-labelledby="feedback-title">
+    <h2 id="feedback-title">Обратная связь</h2>
+    {% for message in messages %}
+      <p class="feedback-notice" role="status">{{ message }}</p>
+    {% endfor %}
+    {% if form.errors %}
+      <p class="feedback-error" role="alert">Проверь отмеченные поля и отправь форму ещё раз.</p>
+    {% endif %}
+    <form class="feedback-form" action="{% url 'contacts' %}#feedback" method="post" aria-labelledby="feedback-title" novalidate>
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <div class="form-field{% if field.name == 'subject' or field.name == 'message' %} feedback-field--wide{% endif %}">
+          {{ field.label_tag }}
+          {{ field }}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+      <div class="form-actions feedback-field--wide">
+        <button class="pill pill--primary" type="submit">Отправить обращение</button>
+      </div>
+    </form>
+  </section>
+{% endblock %}

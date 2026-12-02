@@ -1,0 +1,53 @@
+{% extends "section.html" %}
+
+{% block section_content %}
+  <div class="section-card">
+    {% if filter_form.errors %}
+      <p class="form-notice-error" role="alert">Проверьте указанные параметры или сбросьте фильтры.</p>
+    {% endif %}
+    <form class="news-filter-form" method="get" action="{% url 'news' %}" role="search" aria-label="Поиск и фильтры новостей">
+      {% for field in filter_form %}
+        <div class="form-field{% if field.name == 'q' %} news-filter-query{% endif %}">
+          {{ field.label_tag }}
+          {{ field }}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+      <div class="form-actions">
+        <button class="pill pill--primary" type="submit">Применить</button>
+        <a class="pill" href="{% url 'news' %}">Сбросить</a>
+      </div>
+    </form>
+  </div>
+
+  {% if news_posts %}
+    <ul class="news-grid news-list" aria-label="Публикации факультета">
+      {% for post in news_posts %}
+        <li>{% include "includes/news_card.html" with post=post heading_level=2 only %}</li>
+      {% endfor %}
+    </ul>
+    {% if is_paginated %}
+      <nav class="news-pagination" aria-label="Страницы новостей">
+        {% if page_obj.has_previous %}
+          <a class="pill" href="{% querystring filter_query page=page_obj.previous_page_number %}" rel="prev">Назад</a>
+        {% endif %}
+        {% for number in page_numbers %}
+          {% if number == page_obj.number %}
+            <span class="pill pill--primary news-page-number" aria-current="page" aria-label="Страница {{ number }}">{{ number }}</span>
+          {% elif number == paginator.ELLIPSIS %}
+            <span class="news-page-gap">{{ number }}</span>
+          {% else %}
+            <a class="pill news-page-number" href="{% querystring filter_query page=number %}" aria-label="Страница {{ number }}">{{ number }}</a>
+          {% endif %}
+        {% endfor %}
+        {% if page_obj.has_next %}
+          <a class="pill" href="{% querystring filter_query page=page_obj.next_page_number %}" rel="next">Далее</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  {% elif has_filters and not filter_form.errors %}
+    <p class="section-card section-empty">По выбранным условиям новости не найдены.</p>
+  {% elif not filter_form.errors %}
+    <p class="section-card section-empty">Новости пока не опубликованы</p>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "section.html" %}
+
+{% block section_lead %}
+  <p>Найдите опубликованные программы факультета по названию, коду, уровню образования или кафедре.</p>
+{% endblock %}
+
+{% block section_content %}
+  <div class="section-card filter-panel">
+    <form class="catalog-form" method="get" action="{% url 'directions' %}" role="search" aria-label="Поиск и фильтры каталога">
+      <div class="form-field">
+        <label for="{{ filter_form.q.id_for_label }}">Название или код</label>
+        {{ filter_form.q }}
+        {{ filter_form.q.errors }}
+      </div>
+      <div class="form-field">
+        {{ filter_form.level.label_tag }}
+        {{ filter_form.level }}
+        {{ filter_form.level.errors }}
+      </div>
+      <div class="form-field">
+        {{ filter_form.department.label_tag }}
+        {{ filter_form.department }}
+        {{ filter_form.department.errors }}
+      </div>
+      <div class="form-actions">
+        <button class="pill pill--primary" type="submit">Применить</button>
+        <a class="pill" href="{% url 'directions' %}">Сбросить</a>
+      </div>
+    </form>
+    {% if has_filters %}
+      <ul class="active-filters" aria-label="Активные фильтры">
+        {% if active_query %}<li><strong>Поиск</strong> {{ active_query }}</li>{% endif %}
+        {% if active_level %}<li><strong>Уровень</strong> {{ active_level }}</li>{% endif %}
+        {% if active_department %}<li><strong>Кафедра</strong> {{ active_department.name }}</li>{% endif %}
+      </ul>
+    {% endif %}
+  </div>
+
+  {% if programs %}
+    <ul class="directions-grid section-grid section-grid--list" aria-label="Образовательные программы">
+      {% for program in programs %}
+        <li class="direction-card program-card search-target{% cycle '' ' direction-card--blue' %}" id="program-{{ program.pk }}">
+          <p class="program-meta">{{ program.code }} · {{ program.get_education_level_display }}</p>
+          <h2>{{ program.title }}</h2>
+          {% if program.description %}<p>{{ program.description|linebreaksbr }}</p>{% endif %}
+          {% if program.department.is_published %}<p>Кафедра: {{ program.department.name }}</p>{% endif %}
+          {% if program.official_url %}
+            <a class="section-link program-link" href="{{ program.official_url }}">Официальная страница программы</a>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="section-card section-empty">
+      <p>
+        {% if filter_form.errors %}
+          Проверь параметры или сбрось фильтры.
+        {% elif has_filters %}
+          По выбранным условиям направления не найдены.
+        {% else %}
+          Направления подготовки пока не опубликованы.
+        {% endif %}
+      </p>
+      {% if not filter_form.errors and not has_filters %}
+        <ul class="content-links">
+          <li><a class="section-link" href="{{ official_links.faculty_admissions }}">Образовательные программы на портале для абитуриентов</a></li>
+        </ul>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endblock %}

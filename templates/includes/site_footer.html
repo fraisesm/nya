@@ -1,0 +1,23 @@
+<footer class="site-footer" id="contacts">
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <a href="{% url 'home' %}"><strong>Факультет КТИиИБ</strong></a>
+      <p>РГЭУ (РИНХ)</p>
+      {% if university_url %}
+        <a class="section-link" href="{{ university_url }}">На сайт университета</a>
+      {% endif %}
+    </div>
+    <nav class="footer-nav" aria-labelledby="footer-navigation-title">
+      <h2 id="footer-navigation-title">Разделы сайта</h2>
+      {% include "includes/navigation.html" %}
+    </nav>
+    <section class="footer-contacts" aria-labelledby="contacts-title">
+      <h2 id="contacts-title">Контакты</h2>
+      <ul class="nav-list">
+        <li><a class="section-link" href="tel:{{ dean_office.phone_link }}">{{ dean_office.phone }}</a></li>
+        <li><a class="section-link" href="mailto:{{ dean_office.email }}">{{ dean_office.email }}</a></li>
+        <li><a class="section-link" href="{% url 'contacts' %}#feedback">Обратная связь</a></li>
+      </ul>
+    </section>
+  </div>
+</footer>
