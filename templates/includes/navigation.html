@@ -1,0 +1,9 @@
+<ul class="nav-list">
+  {% for item in site_navigation %}
+    <li>
+      <a class="nav-item" href="{% url item.slug %}"{% if item.current %} aria-current="{{ item.current }}"{% endif %}>
+        {{ item.label }}
+      </a>
+    </li>
+  {% endfor %}
+</ul>

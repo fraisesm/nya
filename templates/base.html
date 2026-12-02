@@ -1,0 +1,23 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Информационный сайт факультета компьютерных технологий и информационной безопасности РГЭУ (РИНХ).">
+  <title>{% block title %}КТИиИБ РГЭУ (РИНХ){% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'faculty/css/site.css' %}?v=news-1">
+  <link rel="stylesheet" href="{% static 'faculty/css/components.css' %}?v=3">
+  <script src="{% static 'faculty/js/menu.js' %}?v=components-1" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">К основному содержанию</a>
+  {% include "includes/site_header.html" %}
+
+  <main id="main-content" class="site-main container" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% include "includes/site_footer.html" %}
+</body>
+</html>

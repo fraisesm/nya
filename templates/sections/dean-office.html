@@ -1,0 +1,34 @@
+{% extends "section.html" %}
+
+{% block section_lead %}
+  <p>Руководство факультета и контакты для студентов очной и заочной форм обучения.</p>
+{% endblock %}
+
+{% block section_content %}
+  <section class="section-card" id="dean" aria-labelledby="dean-title">
+    <h2 id="dean-title">Декан факультета</h2>
+    <p>{{ dean_office.name }}, доктор экономических наук, профессор.</p>
+    <ul class="content-links">
+      <li><a class="section-link" href="{% url 'contacts' %}#deans-office">Адрес и контакты деканата</a></li>
+      <li><a class="section-link" href="{{ official_links.faculty }}">Карточка факультета на сайте РГЭУ (РИНХ)</a></li>
+    </ul>
+  </section>
+
+  <div class="section-grid">
+    {% for office in dean_departments %}
+      <section class="section-card" id="{{ office.anchor }}" aria-labelledby="{{ office.anchor }}-title">
+        <h2 id="{{ office.anchor }}-title">{{ office.title }}</h2>
+        <dl class="fact-list">
+          <dt>Заместитель декана</dt><dd>{{ office.name }}</dd>
+          <dt>Кабинет</dt><dd>{{ office.room }}</dd>
+          <dt>Телефон</dt><dd><a class="section-link" href="tel:{{ office.phone_link }}">{{ office.phone }}</a></dd>
+          <dt>Электронная почта</dt><dd><a class="section-link" href="mailto:{{ office.email }}">{{ office.email }}</a></dd>
+          <dt>Режим работы</dt><dd>{{ office.hours }}</dd>
+        </dl>
+        <ul class="content-links">
+          <li><a class="section-link" href="{{ office.source }}">Сведения об отделении на сайте РГЭУ (РИНХ)</a></li>
+        </ul>
+      </section>
+    {% endfor %}
+  </div>
+{% endblock %}

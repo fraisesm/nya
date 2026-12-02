@@ -1,0 +1,10 @@
+<div class="news-meta">
+  <time class="news-date" datetime="{{ post.published_at|date:'c' }}">{{ post.published_at|date:'j E Y' }}</time>
+  {% if post.category_id %}
+    {% if category_link %}
+      <a class="news-category section-link" href="{% url 'news' %}?category={{ post.category_id }}">{{ post.category.name }}</a>
+    {% else %}
+      <span class="news-category">{{ post.category.name }}</span>
+    {% endif %}
+  {% endif %}
+</div>

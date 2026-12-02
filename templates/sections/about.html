@@ -1,0 +1,78 @@
+{% extends "section.html" %}
+
+{% block section_lead %}
+  <p>Факультет РГЭУ (РИНХ) готовит специалистов по информационным технологиям, программной инженерии, математике и защите информации.</p>
+{% endblock %}
+
+{% block section_content %}
+  <nav class="section-index" aria-label="На этой странице">
+    <ul class="nav-list">
+      <li><a class="section-link" href="#history">История</a></li>
+      <li><a class="section-link" href="#leadership">Руководство</a></li>
+      <li><a class="section-link" href="#departments-title">Кафедры</a></li>
+      <li><a class="section-link" href="#teachers">Преподаватели</a></li>
+      <li><a class="section-link" href="#science">Наука и мероприятия</a></li>
+      <li><a class="section-link" href="#achievements">Достижения</a></li>
+    </ul>
+  </nav>
+
+  <div class="section-grid">
+    <section class="section-card" id="history" aria-labelledby="history-title">
+      <h2 id="history-title">История</h2>
+      <p>В 2013 году сложилась структура факультета, описанная в стратегии развития 2019 года. В 2018 году факультет получил лицензию на подготовку по направлению «Фундаментальная информатика и информационные технологии».</p>
+      <ul class="content-links">
+        <li><a class="section-link" href="{{ official_links.faculty_history }}">Исторические сведения в стратегии факультета (PDF)</a></li>
+      </ul>
+    </section>
+
+    <section class="section-card" id="leadership" aria-labelledby="leadership-title">
+      <h2 id="leadership-title">Руководство</h2>
+      <p>Декан факультета — {{ dean_office.name }}, доктор экономических наук, профессор.</p>
+      <ul class="content-links">
+        <li><a class="section-link" href="{% url 'dean-office' %}">Деканат и часы работы</a></li>
+      </ul>
+    </section>
+
+    <section class="section-card section-card--blue" aria-labelledby="departments-title">
+      <h2 id="departments-title">Кафедры</h2>
+      {% if departments %}
+        <ul class="section-records">
+          {% for department in departments %}
+            <li class="search-target" id="department-{{ department.pk }}">
+              <h3>{{ department.name }}</h3>
+              {% if department.description %}<p>{{ department.description|linebreaksbr }}</p>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      <ul class="content-links">
+        <li><a class="section-link" href="{{ official_links.faculty }}">Полный список кафедр на сайте РГЭУ (РИНХ)</a></li>
+      </ul>
+    </section>
+
+    <section class="section-card" id="teachers" aria-labelledby="teachers-title">
+      <h2 id="teachers-title">Преподаватели</h2>
+      <p>Сведения о преподавателях университет публикует по образовательным программам.</p>
+      <ul class="content-links">
+        <li><a class="section-link" href="{{ official_links.teachers }}">Педагогический состав по программам</a></li>
+      </ul>
+    </section>
+
+    <section class="section-card" id="science" aria-labelledby="science-title">
+      <h2 id="science-title">Наука и мероприятия</h2>
+      <p>В научной работе факультета представлены информационные технологии, математическое моделирование и цифровая экономика. Факультет проводит научные конференции по проектированию и безопасности информационных систем.</p>
+      <ul class="content-links">
+        <li><a class="section-link" href="{{ official_links.faculty_science }}">Научная работа факультета</a></li>
+        <li><a class="section-link" href="{{ official_links.science_events }}">Научные мероприятия РГЭУ (РИНХ)</a></li>
+      </ul>
+    </section>
+
+    <section class="section-card" id="achievements" aria-labelledby="achievements-title">
+      <h2 id="achievements-title">Достижения</h2>
+      <p>В апреле 2026 года университет отметил участие факультета в подготовке сборной РГЭУ к Ростовской киберспортивной студенческой лиге. Студент факультета также завоевал серебро на областном чемпионате по фиджитал-спорту.</p>
+      <ul class="content-links">
+        <li><a class="section-link" href="{{ official_links.achievement }}">Сообщение о награждении на сайте РГЭУ (РИНХ)</a></li>
+      </ul>
+    </section>
+  </div>
+{% endblock %}

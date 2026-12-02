@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Главная — КТИиИБ РГЭУ (РИНХ){% endblock %}
+
+{% block content %}
+  {% url 'about' as about_url %}
+  {% url 'admissions' as admissions_url %}
+  {% url 'students' as students_url %}
+
+  <section class="hero" aria-labelledby="faculty-title">
+    <div class="hero-intro">
+      <p class="hero-university">РГЭУ (РИНХ)</p>
+      <h1 id="faculty-title">Факультет компьютерных технологий и информационной безопасности</h1>
+      <p>Информация о поступлении, учёбе и жизни факультета.</p>
+      <a class="pill pill--primary" href="{{ about_url }}">О факультете <span aria-hidden="true">→</span></a>
+    </div>
+    <figure class="hero-cover">
+      <img src="{% static 'faculty/images/cover-mobile.webp' %}" alt="" width="700" height="400" fetchpriority="high">
+      <figcaption>Место для фотографии факультета</figcaption>
+    </figure>
+  </section>
+
+  <section class="home-announcement" aria-labelledby="announcement-title">
+    <div>
+      <h2 id="announcement-title">Важные объявления</h2>
+      <p>РГЭУ (РИНХ) принимает запросы на студенческие услуги через МФЦ.</p>
+    </div>
+    <a class="section-link" href="{{ official_links.student_center }}">Студенческий МФЦ</a>
+  </section>
+
+  <section class="home-section" aria-labelledby="quick-links-title">
+    <h2 id="quick-links-title">Быстрые ссылки</h2>
+    <ul class="quick-links nav-list">
+      <li><a class="quick-card" href="{{ students_url }}#student-schedule"><span class="quick-icon quick-icon--schedule" aria-hidden="true"></span>Расписание</a></li>
+      <li><a class="quick-card" href="{{ admissions_url }}#admission-process"><span class="quick-icon quick-icon--admissions" aria-hidden="true"></span>Поступление</a></li>
+      <li><a class="quick-card" href="{{ students_url }}#student-documents"><span class="quick-icon quick-icon--documents" aria-hidden="true"></span>Документы</a></li>
+      <li><a class="quick-card" href="{{ about_url }}#departments-title"><span class="quick-icon quick-icon--departments" aria-hidden="true"></span>Кафедры</a></li>
+    </ul>
+  </section>
+
+  <section class="home-section" id="news" aria-labelledby="news-title">
+    <div class="home-section-heading">
+      <h2 id="news-title">Последние новости</h2>
+      <a class="section-link" href="{% url 'news' %}">Все новости <span aria-hidden="true">→</span></a>
+    </div>
+    {% if latest_news %}
+      <ul class="news-grid news-list" aria-label="Свежие новости факультета">
+        {% for post in latest_news %}
+          <li>{% include "includes/news_card.html" with post=post heading_level=3 only %}</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="section-card section-empty">Новости пока не опубликованы.</p>
+    {% endif %}
+  </section>
+
+  <div class="home-pair">
+    <section class="section-card" aria-labelledby="events-title">
+      <h2 id="events-title">Ближайшие события</h2>
+      <p>Ближайшие события факультета пока не опубликованы.</p>
+      <ul class="content-links">
+        <li><a class="section-link" href="{{ official_links.calendar }}">Календарь мероприятий РГЭУ (РИНХ)</a></li>
+      </ul>
+    </section>
+    <section class="section-card section-card--blue" aria-labelledby="home-about-title">
+      <h2 id="home-about-title">О факультете</h2>
+      <ul class="content-links home-about-links">
+        <li><a class="section-link" href="{{ about_url }}#history">История</a></li>
+        <li><a class="section-link" href="{{ about_url }}#departments-title">Кафедры</a></li>
+        <li><a class="section-link" href="{{ about_url }}#teachers">Преподаватели</a></li>
+        <li><a class="section-link" href="{{ about_url }}#achievements">Достижения</a></li>
+      </ul>
+    </section>
+  </div>
+{% endblock %}

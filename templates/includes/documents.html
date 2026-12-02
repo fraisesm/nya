@@ -1,0 +1,7 @@
+<ul class="section-records">
+  {% for document in documents %}
+    <li class="search-target" id="document-{{ document.pk }}">
+      <a class="section-link" href="{{ document.file.url }}" download>{{ document.title }}</a>
+    </li>
+  {% endfor %}
+</ul>

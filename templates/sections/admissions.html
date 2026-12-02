@@ -1,0 +1,49 @@
+{% extends "section.html" %}
+
+{% block section_lead %}
+  <p>Правила приёма, сроки и документы для поступления в РГЭУ (РИНХ).</p>
+{% endblock %}
+
+{% block section_content %}
+  <div class="section-grid">
+    <section class="section-card" aria-labelledby="admission-process">
+      <h2 id="admission-process">Поступление</h2>
+      <p>На сайте приёмной комиссии опубликованы сроки подачи документов, условия приёма и перечни вступительных испытаний по уровням образования.</p>
+      <ul class="content-links">
+        <li><a class="section-link" href="{{ official_links.admissions }}">Правила и сроки приёма</a></li>
+        <li><a class="section-link" href="{% url 'contacts' %}#admissions-office">Контакты приёмной комиссии</a></li>
+      </ul>
+    </section>
+
+    <section class="section-card section-card--blue" aria-labelledby="admission-documents">
+      <h2 id="admission-documents">Документы для поступления</h2>
+      {% if documents %}{% include "includes/documents.html" %}{% endif %}
+      <p>Актуальные перечни и формы документов размещены в разделе приёмной комиссии.</p>
+      <ul class="content-links">
+        <li><a class="section-link" href="{{ official_links.admissions }}">Документы и формы на сайте университета</a></li>
+      </ul>
+    </section>
+
+    <section class="section-card" aria-labelledby="admission-programs">
+      <h2 id="admission-programs">Направления подготовки</h2>
+      <p>В каталоге факультета можно искать программы по коду, названию, уровню образования и кафедре. Актуальный набор сверяйте на портале для абитуриентов.</p>
+      <ul class="content-links">
+        <li><a class="section-link" href="{% url 'directions' %}">Открыть каталог направлений</a></li>
+        <li><a class="section-link" href="{{ official_links.faculty_admissions }}">Факультет на портале для абитуриентов</a></li>
+      </ul>
+    </section>
+
+    <section class="section-card" aria-labelledby="admission-faq">
+      <h2 id="admission-faq">Частые вопросы</h2>
+      <dl class="fact-list">
+        <dt>Где посмотреть вступительные испытания?</dt>
+        <dd>На странице приёмной комиссии выберите правила и материалы для нужного уровня образования.</dd>
+        <dt>Где уточнить свой вопрос?</dt>
+        <dd>На портале для абитуриентов есть ответы на частые вопросы и способы связаться с приёмной комиссией.</dd>
+      </dl>
+      <ul class="content-links">
+        <li><a class="section-link" href="{{ official_links.applicant_guide }}">Портал для абитуриентов РГЭУ (РИНХ)</a></li>
+      </ul>
+    </section>
+  </div>
+{% endblock %}

@@ -1,0 +1,17 @@
+<a class="news-card {% if post.photo %}news-card--photo{% else %}news-card--text{% endif %}" href="{% url 'news_detail' post.pk %}" aria-labelledby="news-title-{{ post.pk }}">
+  {% if post.photo %}
+    <img class="news-card-image" src="{{ post.photo.url }}" alt="{{ post.photo_alt }}" loading="lazy" decoding="async">
+  {% endif %}
+  <div class="news-card-copy">
+    {% include "includes/news_meta.html" with post=post only %}
+    {% if heading_level == 3 %}
+      <h3 id="news-title-{{ post.pk }}">{{ post.title }}</h3>
+    {% else %}
+      <h2 id="news-title-{{ post.pk }}">{{ post.title }}</h2>
+    {% endif %}
+    {% with summary=post.display_summary %}
+      {% if summary %}<p>{{ summary }}</p>{% endif %}
+    {% endwith %}
+    <span class="news-action" aria-hidden="true">Читать новость <span class="icon-arrow" aria-hidden="true"></span></span>
+  </div>
+</a>

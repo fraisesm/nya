@@ -1,0 +1,30 @@
+{% load static %}
+<header class="site-header">
+  <div class="header-bar container">
+    <a class="brand" href="{% url 'home' %}" aria-label="Факультет компьютерных технологий и информационной безопасности РГЭУ (РИНХ), главная">
+      <img src="{% static 'faculty/images/logo.webp' %}" alt="" width="56" height="40">
+      <span class="brand-name">
+        <strong>Факультет КТИиИБ</strong>
+        <span>РГЭУ (РИНХ)</span>
+      </span>
+    </a>
+    <div class="header-actions">
+      <button class="header-button search-toggle" type="button" aria-controls="header-search" aria-expanded="false" aria-label="Открыть поиск" hidden>
+        <span class="search-icon" aria-hidden="true"></span>
+      </button>
+      <button class="header-button menu-toggle" type="button" aria-controls="site-navigation" aria-expanded="false" aria-label="Открыть меню" hidden>
+        <span class="menu-icon" aria-hidden="true"></span>
+      </button>
+    </div>
+    <form class="header-search" id="header-search" action="{% url 'search' %}" method="get" role="search" aria-label="Поиск в шапке">
+      <label class="visually-hidden" for="header-query">Поиск по сайту</label>
+      <input id="header-query" name="q" type="search" maxlength="200" placeholder="Поиск по сайту"{% if request.resolver_match.url_name == 'search' %} value="{{ query }}"{% endif %}>
+      <button class="header-button header-search-submit" type="submit" aria-label="Найти">
+        <span class="search-icon" aria-hidden="true"></span>
+      </button>
+    </form>
+  </div>
+  <nav class="site-nav" id="site-navigation" aria-label="Основная навигация">
+    {% include "includes/header_navigation.html" %}
+  </nav>
+</header>

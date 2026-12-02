@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}{{ post.title }} — КТИиИБ РГЭУ (РИНХ){% endblock %}
+
+{% block content %}
+  <article class="news-detail" aria-labelledby="article-title">
+    <header class="news-detail-header">
+      {% include "includes/breadcrumbs.html" with current_title=post.title parent_slug="news" parent_label="Новости" only %}
+      <h1 id="article-title">{{ post.title }}</h1>
+    </header>
+
+    <div class="news-detail-layout">
+      {% include "includes/news_meta.html" with post=post category_link=True only %}
+      <div class="news-detail-content">
+        {% with summary=post.display_summary %}
+          {% if summary %}<p class="news-summary">{{ summary }}</p>{% endif %}
+        {% endwith %}
+        {% if post.photo %}
+          <img class="news-detail-photo" src="{{ post.photo.url }}" alt="{{ post.photo_alt }}">
+        {% endif %}
+        <div class="news-body">{{ post.body|linebreaks }}</div>
+        <a class="pill news-detail-back" href="{% url 'news' %}">К списку новостей</a>
+      </div>
+    </div>
+  </article>
+{% endblock %}
