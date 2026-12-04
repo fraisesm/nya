@@ -1,0 +1,354 @@
+@font-face {
+  font-family: Inter;
+  src: url("../fonts/InterVariable.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root,
+html[data-theme="light"],
+html[data-theme="dark"] {
+  --primary: #215f88;
+  --secondary: #102b42;
+  --accent: #bce5fd;
+  --header-color: #f2f9ff;
+  --header-bg: var(--secondary);
+  --breadcrumbs-bg: var(--faculty-card);
+  --breadcrumbs-fg: var(--body-quiet-color);
+  --breadcrumbs-link-fg: var(--link-fg);
+  --button-bg: #215f88;
+  --button-hover-bg: #184a6b;
+  --default-button-bg: #184a6b;
+  --default-button-hover-bg: #102b42;
+  --font-family-primary: Inter, system-ui, sans-serif;
+  --object-tools-bg: var(--primary);
+  --object-tools-hover-bg: var(--button-hover-bg);
+  --faculty-panel: var(--body-bg);
+  --faculty-card: var(--darkened-bg);
+  --faculty-focus: #4fa2ce;
+}
+
+:root,
+html[data-theme="light"] {
+  --faculty-canvas: #f7fbfe;
+  --body-fg: #16364b;
+  --body-quiet-color: #466373;
+  --darkened-bg: #edf7fd;
+  --selected-bg: #f5fafd;
+  --selected-row: #d2ebfa;
+  --hairline-color: #d9e7f0;
+  --border-color: #c7dbe8;
+  --link-fg: #215f88;
+  --link-hover-color: #153f5e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --faculty-canvas: #101b25;
+    --body-bg: #162532;
+    --body-fg: #e6f0f7;
+    --darkened-bg: #1b2f3e;
+    --selected-bg: #1b2b38;
+    --selected-row: #25465e;
+    --hairline-color: #2b4353;
+    --border-color: #3a5669;
+    --link-fg: #a1d5f3;
+    --link-hover-color: #d1ebfa;
+  }
+}
+
+html[data-theme="dark"] {
+  --faculty-canvas: #101b25;
+  --body-bg: #162532;
+  --body-fg: #e6f0f7;
+  --darkened-bg: #1b2f3e;
+  --selected-bg: #1b2b38;
+  --selected-row: #25465e;
+  --hairline-color: #2b4353;
+  --border-color: #3a5669;
+  --link-fg: #a1d5f3;
+  --link-hover-color: #d1ebfa;
+}
+
+body, body.login { background: var(--faculty-canvas); }
+
+#header {
+  min-height: 54px;
+  height: auto;
+}
+
+.main > .content { min-width: 0; }
+#container #content { padding: clamp(16px, 2.8vw, 36px); }
+#content > h1 {
+  color: var(--body-fg);
+  font-size: clamp(1.55rem, 3vw, 2.35rem);
+  font-weight: 720;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+
+#container div.breadcrumbs {
+  padding: 10px clamp(16px, 3.3vw, 40px);
+  border-bottom: 1px solid var(--hairline-color);
+  overflow-wrap: anywhere;
+}
+
+.faculty-admin-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.faculty-admin-brand img {
+  flex: none;
+  padding: 2px;
+  box-sizing: border-box;
+  object-fit: contain;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.login #container {
+  width: min(28rem, calc(100% - 24px));
+  min-width: 0;
+  margin: clamp(32px, 12vh, 112px) auto;
+  border-radius: 14px;
+  box-shadow: 0 16px 48px #102b4214;
+}
+
+.login #container #content { padding: 22px; }
+.login .submit-row input { width: 100%; }
+
+.faculty-dashboard #content.colMS {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px 24px;
+  width: auto;
+  max-width: 76rem;
+  margin-inline: auto;
+}
+
+.faculty-dashboard #content > h1,
+.faculty-dashboard #content > h2 {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+
+.faculty-dashboard #content-main,
+.faculty-dashboard #content-related {
+  float: none;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.faculty-dashboard #content-related {
+  align-self: start;
+  border: 1px solid var(--hairline-color);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.faculty-dashboard #content-related .module h2 {
+  background: var(--faculty-card);
+  color: var(--body-fg);
+  font-size: 1rem;
+  font-weight: 680;
+}
+
+.faculty-metrics,
+.faculty-admin-sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 0;
+}
+
+.faculty-metrics > li { list-style: none; }
+
+.faculty-metrics a {
+  display: grid;
+  gap: 6px;
+  min-height: 64px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--faculty-card);
+}
+
+.faculty-metrics strong {
+  font-size: 1.65rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.faculty-admin-sections { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+
+.faculty-admin-section {
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--faculty-panel);
+}
+
+.faculty-admin-section h2 { margin: 0 0 5px; font-size: 1.05rem; color: var(--body-fg); }
+.faculty-admin-section ul { margin: 0; padding: 0; }
+
+.faculty-admin-section li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--hairline-color);
+  list-style: none;
+}
+
+.faculty-model-link { font-weight: 650; }
+.faculty-admin-section .addlink { flex: none; font-size: .8125rem; }
+.faculty-metrics a:hover { background: var(--selected-bg); }
+:is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--faculty-focus);
+  outline-offset: 2px;
+}
+
+#nav-sidebar {
+  background: var(--faculty-panel);
+}
+#nav-sidebar .module,
+.faculty-dashboard #content-main .module,
+.app-index #content-main .module {
+  overflow: hidden;
+  border-radius: 8px;
+}
+#nav-sidebar .module caption,
+.faculty-dashboard .module caption,
+.app-index .module caption {
+  padding: 10px 12px;
+  color: var(--body-fg);
+  background: var(--faculty-card);
+  text-transform: none;
+  font-weight: 680;
+}
+#nav-sidebar .module caption a,
+.faculty-dashboard .module caption a,
+.app-index .module caption a { color: inherit; }
+#nav-sidebar .current-model { background: var(--selected-row); }
+#nav-sidebar #nav-filter {
+  box-sizing: border-box;
+  width: calc(100% - 16px);
+  margin: 8px;
+  padding: 8px;
+  border-radius: 7px;
+}
+
+#changelist.module { background: transparent; gap: clamp(12px, 2vw, 22px); }
+#changelist .changelist-form-container {
+  background: var(--faculty-panel);
+  border-radius: 12px;
+}
+#changelist #toolbar {
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 12px 12px 0 0;
+  background: var(--faculty-card);
+}
+#changelist #toolbar #searchbar { padding: 7px 10px; border-radius: 7px; }
+#changelist #toolbar input[type="submit"],
+#changelist .actions .button { border-radius: 7px; }
+#changelist .actions { background: transparent; padding: 10px 14px; }
+#changelist table thead th {
+  background: var(--faculty-card);
+  border-color: var(--hairline-color);
+}
+#changelist table thead th :is(.text, a) { font-weight: 650; }
+#changelist table tbody :is(td, th) { padding: 11px 9px; vertical-align: middle; }
+#changelist table tbody th { overflow-wrap: anywhere; }
+#changelist table tbody tr:hover { background: var(--darkened-bg); }
+#changelist table tbody tr:has(.action-select:checked) { background: var(--selected-row); }
+#changelist .paginator { border-radius: 0 0 12px 12px; }
+#changelist #changelist-filter {
+  flex-basis: clamp(11rem, 19vw, 14rem);
+  margin: 0;
+  padding-bottom: 4px;
+  border-radius: 12px;
+  background: var(--faculty-panel);
+  overflow: hidden;
+}
+#changelist #changelist-filter h2 {
+  padding: 10px 14px;
+  background: var(--faculty-card);
+  color: var(--body-fg);
+  font-weight: 680;
+  text-transform: none;
+  letter-spacing: 0;
+}
+#changelist #changelist-filter li.selected { border-color: var(--faculty-focus); }
+
+.change-form #content-main form > div > fieldset.module {
+  min-width: 0;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: var(--faculty-panel);
+}
+.change-form #content-main fieldset .fieldset-heading {
+  padding: 11px 14px;
+  border-radius: 12px 12px 0 0;
+  background: var(--faculty-card);
+  color: var(--body-fg);
+  font-size: .95rem;
+  font-weight: 680;
+}
+.change-form #content-main fieldset .form-row { padding-inline: 14px; }
+.change-form #content-main .form-row :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  max-width: 100%;
+  box-sizing: border-box;
+  border-radius: 7px;
+}
+.change-form #content-main .form-row textarea { resize: vertical; }
+.change-form #content-main .submit-row {
+  border: 0;
+  border-radius: 12px;
+  background: var(--faculty-card);
+}
+.object-tools a,
+.submit-row :is(input, a) { border-radius: 7px; }
+
+.faculty-admin-status {
+  display: inline-block;
+  white-space: nowrap;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--selected-bg);
+  color: var(--body-fg);
+}
+
+.faculty-admin-status[data-status="new"],
+.faculty-admin-status[data-status="published"] {
+  background: var(--selected-row);
+  color: var(--body-loud-color);
+  font-weight: 650;
+}
+
+@media (min-width: 880px) {
+  .faculty-dashboard #content.colMS { grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem); }
+}
+
+@media (width < 1024px) {
+  #main > #nav-sidebar,
+  #main > .toggle-nav-sidebar { display: none; }
+  #main > #nav-sidebar + .content { max-width: 100%; }
+}
+
+@media (max-width: 767px) {
+  #changelist #changelist-filter { flex-basis: auto; order: -1; }
+  #changelist-form .results { overscroll-behavior-inline: contain; }
+  #changelist table:has(thead th:nth-child(4)) { min-width: 34rem; }
+  #changelist #toolbar #searchbar { min-width: 0; }
+  .change-form #content-main fieldset .form-row { padding-inline: 12px; }
+}

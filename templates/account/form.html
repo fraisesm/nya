@@ -1,0 +1,10 @@
+{% extends "account/base.html" %}
+{% block account_content %}
+  <div class="account-panel account-narrow">
+    <form method="post" class="account-form">
+      {% csrf_token %}
+      {{ form.as_div }}
+      <button class="pill pill--primary" type="submit">{{ submit }}</button>
+    </form>
+  </div>
+{% endblock %}

@@ -37,7 +37,7 @@ ALLOWED_HOSTS.extend(
 # Application definition
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
+    'faculty.admin.FacultyAdminConfig',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
@@ -57,6 +57,8 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = 'faculty.urls'
+LOGIN_URL = 'account-login'
+LOGIN_REDIRECT_URL = 'account'
 
 UNIVERSITY_URL = environ.get('UNIVERSITY_URL', '').strip()
 

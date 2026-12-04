@@ -1,0 +1,33 @@
+{% extends "account/base.html" %}
+{% block heading_actions %}<a class="pill" href="{% url 'directions' %}">Каталог направлений</a>{% endblock %}
+{% block account_content %}
+  <section class="account-panel">
+    <h2>Избранные направления</h2>
+    {% if favorites %}
+      <div class="account-grid">
+        {% for program in favorites %}
+          <article class="account-panel account-program">
+            <p class="account-meta">{{ program.code }} · {{ program.get_education_level_display }}</p>
+            <h3><a href="{% url 'directions' %}#program-{{ program.pk }}">{{ program.title }}</a></h3>
+            {% if program.department.is_published %}<p>{{ program.department.name }}</p>{% endif %}
+            {% if program.description %}<p>{{ program.description }}</p>{% endif %}
+            <form method="post" action="{% url 'favorite-program' program.pk %}">
+              {% csrf_token %}<button class="pill" type="submit" name="action" value="remove">Убрать из плана</button>
+            </form>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p>Открой каталог и добавь интересующие направления, чтобы сравнить их здесь.</p>
+    {% endif %}
+  </section>
+  <section class="account-panel account-narrow">
+    <h2>Чек-лист и вопросы</h2>
+    <form method="post" class="account-form">
+      {% csrf_token %}{{ form.as_div }}
+      <button class="pill pill--primary" type="submit">Сохранить план</button>
+    </form>
+    <a class="section-link" href="{% url 'admission-documents' %}">Правила и документы</a>
+    <a class="section-link" href="{% url 'contacts' %}#admissions-office">Приёмная комиссия</a>
+  </section>
+{% endblock %}

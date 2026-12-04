@@ -1,0 +1,100 @@
+.account-page {
+  display: grid;
+  gap: clamp(14px, 2.5vw, 26px);
+}
+.account-heading, .account-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.account-heading { justify-content: space-between; }
+.account-heading h1 {
+  font-size: clamp(1.8rem, 3.7vw, 3rem);
+  letter-spacing: -.035em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.account-nav {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.account-nav a {
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+.account-nav a:is(:hover, [aria-current]) { background: var(--light-blue); }
+.account-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  align-items: start;
+  gap: 14px;
+}
+.project-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.project-card.account-panel {
+  align-content: start;
+  padding: clamp(14px, 2.2vw, 22px);
+}
+.project-empty { grid-column: 1 / -1; }
+
+@media (640px <= width < 860px) {
+  .project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .project-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+@media (min-width: 860px) {
+  .project-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .project-card:only-child { grid-column: 1 / -1; }
+}
+
+@media (max-width: 480px) {
+  .account-heading { gap: 12px; }
+  .account-nav { gap: 4px; }
+}
+
+.account-panel {
+  min-width: 0;
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: clamp(14px, 3vw, 24px);
+  border-radius: 12px;
+  background: var(--white);
+  overflow-wrap: anywhere;
+}
+.account-narrow { width: min(100%, 46rem); }
+.account-service { align-self: stretch; background: var(--pale); }
+.account-service:hover { background: var(--light-blue); }
+.account-panel h2 { font-size: clamp(1.125rem, 2vw, 1.4rem); }
+.account-panel h3 { font-size: 1.05rem; }
+.account-meta { font-size: .875rem; color: var(--muted); }
+.account-list, .account-copy { display: grid; gap: 8px; padding: 0; margin: 0; }
+.account-list { list-style: none; width: 100%; }
+.account-list li { padding-block: 10px; border-top: 1px solid var(--line); }
+.account-list li > p + p { margin-top: 6px; }
+.account-program { background: var(--pale); align-self: stretch; }
+.account-form { display: grid; gap: 12px; width: 100%; }
+.account-form > div { display: grid; gap: 4px; min-width: 0; }
+.account-form .helptext { font-size: .875rem; color: var(--muted); }
+.account-form ul { margin-block: 0; }
+.account-form :is(input:not([type="checkbox"], [type="hidden"]), select, textarea) {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--white);
+  font: inherit;
+}
+.account-form textarea { resize: vertical; }
+.account-form fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.account-form input[type="checkbox"] { margin: 0 6px 0 0; accent-color: var(--accent); }
+.account-form [id*="topics"] label, .account-form [id*="completed"] label { display: inline-block; padding-block: 4px; }
+.account-form :is(button, a) { justify-self: start; }

@@ -1,11 +1,22 @@
 {% extends "section.html" %}
-
-{% block section_lead %}
-  <p>Деканат факультета, приёмная комиссия и форма обратной связи.</p>
-{% endblock %}
+{% load static %}
 
 {% block section_content %}
   <div class="section-grid">
+    <section class="campus-contact" aria-labelledby="campus-title">
+      <div>
+        <h2 id="campus-title">Как найти факультет</h2>
+        <p>{{ dean_office.address }}. Факультет находится на третьем этаже главного корпуса. У входа в коридор есть вывеска КТИиИБ с номерами кабинетов 301–315.</p>
+        <p>Если идёшь подавать документы, приёмная комиссия находится на первом этаже, в кабинете 108.</p>
+        <figure>
+          <img src="{% static 'faculty/images/faculty-floor.jpg' %}" width="1280" height="960" loading="lazy" alt="Вывеска КТИиИБ над входом в коридор с кабинетами 301–315">
+        </figure>
+      </div>
+      <figure class="campus-map">
+        <iframe src="{{ official_links.campus_map_embed }}" title="Карта главного корпуса РГЭУ (РИНХ) на Большой Садовой, 69" loading="lazy" referrerpolicy="no-referrer"></iframe>
+        <figcaption><a class="section-link" href="{{ official_links.campus_map }}">Открыть в Яндекс Картах</a></figcaption>
+      </figure>
+    </section>
     <section class="section-card" aria-labelledby="deans-office">
       <h2 id="deans-office">Деканат</h2>
       <dl class="fact-list">
@@ -13,26 +24,39 @@
         <dt>Телефон</dt><dd><a class="section-link" href="tel:{{ dean_office.phone_link }}">{{ dean_office.phone }}</a></dd>
         <dt>Электронная почта</dt><dd><a class="section-link" href="mailto:{{ dean_office.email }}">{{ dean_office.email }}</a></dd>
       </dl>
-      <ul class="content-links">
-        <li><a class="section-link" href="{{ official_links.campus_map }}">Главный корпус на карте</a></li>
-        <li><a class="section-link" href="{% url 'dean-office' %}#full-time-office">Очный деканат — часы работы</a></li>
-        <li><a class="section-link" href="{% url 'dean-office' %}#part-time-office">Заочный деканат — часы работы</a></li>
-      </ul>
+      {% for office in dean_departments %}
+        <div class="contact-dean-department">
+          <h3>{{ office.title }}</h3>
+          {% include "includes/dean_office_facts.html" with office=office only %}
+        </div>
+      {% endfor %}
     </section>
     <section class="section-card section-card--blue" aria-labelledby="admissions-office">
       <h2 id="admissions-office">Приёмная комиссия</h2>
+      <p>Сюда обращаются по вопросам вступительных испытаний, подачи документов, конкурсных списков и зачисления.</p>
       <dl class="fact-list">
         <dt>Адрес</dt><dd>{{ dean_office.address }}, 1-й этаж, каб. 108</dd>
+        <dt>Телефон</dt><dd><a class="section-link" href="tel:+78632370260">+7 (863) 237-02-60</a></dd>
         <dt>Электронная почта</dt><dd><a class="section-link" href="mailto:pk@rsue.ru">pk@rsue.ru</a></dd>
       </dl>
       <ul class="content-links">
-        <li><a class="section-link" href="{{ official_links.admissions }}">Телефоны и часы работы приёмной комиссии</a></li>
+        <li><a class="section-link" href="{% url 'admission-documents' %}">Документы для поступления</a></li>
+        <li><a class="section-link" href="{% url 'directions' %}">Направления подготовки</a></li>
       </ul>
+      <div class="contact-dean-department">
+        <h3>Вопросы о научных проектах</h3>
+        <p>По вопросам студенческих конференций и публикаций обращайтесь в студенческое бюро РГЭУ. Главный корпус, кабинет 414а.</p>
+        <ul class="content-links">
+          <li><a class="section-link" href="mailto:studnauka.rsue@yandex.ru">Написать в студенческое бюро</a></li>
+          <li><a class="section-link" href="tel:+78632370266">+7 (863) 237-02-66</a></li>
+        </ul>
+      </div>
     </section>
   </div>
 
   <section class="section-card feedback-card" id="feedback" aria-labelledby="feedback-title">
     <h2 id="feedback-title">Обратная связь</h2>
+    <p><a class="section-link" href="{% url 'suggestions' %}?page={{ request.path|urlencode }}">Предложить улучшение сайта и отслеживать ответ</a></p>
     {% for message in messages %}
       <p class="feedback-notice" role="status">{{ message }}</p>
     {% endfor %}

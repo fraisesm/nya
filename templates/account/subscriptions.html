@@ -1,0 +1,22 @@
+{% extends "account/base.html" %}
+{% block account_content %}
+  <div class="account-grid">
+    <section class="account-panel">
+      <h2>Темы подписки</h2>
+      <p>Новые публикации по выбранным темам появятся в ленте этого кабинета.</p>
+      <form class="account-form" method="post">
+        {% csrf_token %}{{ form.as_div }}
+        <button class="pill pill--primary" type="submit">Сохранить подписки</button>
+      </form>
+    </section>
+    <section class="account-panel">
+      <h2>Лента обновлений</h2>
+      <ul class="account-list">
+        {% for update in updates %}
+          <li><p class="account-meta">{{ update.topic }} · <time datetime="{{ update.date|date:'c' }}">{{ update.date|date:'j E Y' }}</time></p>
+            <a class="section-link" href="{{ update.url }}">{{ update.title }}</a></li>
+        {% empty %}<li>Новых публикаций по выбранным темам пока нет.</li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+{% endblock %}

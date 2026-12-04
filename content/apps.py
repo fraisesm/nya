@@ -9,4 +9,6 @@ class ContentConfig(AppConfig):
     verbose_name = 'Содержимое сайта'
 
     def ready(self):
+        from . import updates  # noqa: F401
+
         connection_created.connect(register_casefold, dispatch_uid='content.register_casefold')

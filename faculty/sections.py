@@ -46,26 +46,37 @@ SECTIONS = (
 )
 
 
+ABOUT_PAGES = {
+    'history': 'История факультета',
+    'departments': 'Кафедры',
+    'teachers': 'Преподаватели',
+    'science': 'Наука и мероприятия',
+    'achievements': 'Достижения',
+}
+DOCUMENT_PAGES = {
+    'student-documents': ('students', 'Документы для студентов', 'Студентам'),
+    'admission-documents': ('admissions', 'Документы для поступления', 'Абитуриентам'),
+}
 SECTION_LABELS = {section['slug']: section['label'] for section in SECTIONS}
-SECTION_PARENTS = {'dean-office': 'about', 'directions': 'admissions', 'news_detail': 'news'}
+SECTION_PARENTS = {
+    'dean-office': 'about', 'directions': 'admissions', 'news_detail': 'news',
+    **dict.fromkeys(ABOUT_PAGES, 'about'),
+    **{slug: page[0] for slug, page in DOCUMENT_PAGES.items()},
+}
 NAVIGATION = (
     ('about', (
-        ('about', 'leadership', 'Руководство'),
-        ('about', 'departments-title', 'Кафедры'),
-        ('about', 'teachers', 'Преподаватели'),
-        ('about', 'science', 'Наука и мероприятия'),
+        *((slug, '', label) for slug, label in ABOUT_PAGES.items()),
         ('dean-office', '', 'Деканат'),
     )),
     ('admissions', (
         ('admissions', 'admission-process', 'Поступление'),
-        ('admissions', 'admission-documents', 'Документы'),
+        ('admission-documents', '', 'Документы'),
         ('directions', '', 'Направления подготовки'),
         ('admissions', 'admission-faq', 'Частые вопросы'),
     )),
     ('students', (
         ('students', 'student-schedule', 'Расписание'),
-        ('students', 'student-documents', 'Документы'),
-        ('students', 'student-resources', 'Полезные ресурсы'),
+        ('student-documents', '', 'Документы'),
     )),
     ('news', ()),
     ('contacts', ()),

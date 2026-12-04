@@ -1,0 +1,30 @@
+<button class="assistant-launch pill" type="button" aria-controls="faculty-assistant" aria-expanded="false" hidden>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7l-5 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/>
+    <path d="M9.8 9a2.2 2.2 0 1 1 4 1.3c-.9.7-1.8 1.1-1.8 2.2m0 2.5h.01"/>
+  </svg>
+  Помощник
+</button>
+<aside class="assistant-panel" id="faculty-assistant" aria-labelledby="assistant-title" hidden>
+  <header class="assistant-header">
+    <h2 id="assistant-title">Помощник факультета</h2>
+    <button class="assistant-close header-button" type="button" aria-label="Свернуть чат" title="Свернуть чат">×</button>
+  </header>
+  <div class="assistant-history" role="log" aria-label="Переписка">
+    <div class="assistant-message"><p>Привет! Я GigaChat, модель от Сбера. Помогу найти программу, контакты или ближайшие события КТИиИБ.</p></div>
+  </div>
+  <div class="assistant-examples" aria-label="Популярные вопросы">
+    <button class="pill" type="button" data-assistant-question="Какие документы нужны для поступления?">Документы для поступления</button>
+    <button class="pill" type="button" data-assistant-question="Где взять справку об обучении?">Справка об обучении</button>
+    <button class="pill" type="button" data-assistant-question="Как узнать расписание?">Расписание</button>
+    <button class="pill" type="button" data-assistant-question="Когда день открытых дверей?">День открытых дверей</button>
+    <button class="pill" type="button" data-assistant-question="Кто ты?">О помощнике</button>
+  </div>
+  <form class="assistant-form" method="post" action="{% url 'faculty-assistant' %}">
+    {% csrf_token %}
+    <input type="hidden" name="page" value="{{ request.resolver_match.url_name }}">
+    <label class="visually-hidden" for="assistant-question">Твой вопрос</label>
+    <input id="assistant-question" name="question" type="text" maxlength="400" placeholder="Напиши вопрос" required>
+    <button class="pill pill--primary" type="submit">Спросить</button>
+  </form>
+</aside>

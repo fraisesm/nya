@@ -1,7 +1,8 @@
 {% extends "section.html" %}
 
 {% block section_content %}
-  <div class="section-card">
+  <details class="section-card news-filters"{% if has_filters or filter_form.errors or filter_form.sort.value %} open{% endif %}>
+    <summary>Поиск и фильтры новостей</summary>
     {% if filter_form.errors %}
       <p class="form-notice-error" role="alert">Проверьте указанные параметры или сбросьте фильтры.</p>
     {% endif %}
@@ -18,10 +19,10 @@
         <a class="pill" href="{% url 'news' %}">Сбросить</a>
       </div>
     </form>
-  </div>
+  </details>
 
   {% if news_posts %}
-    <ul class="news-grid news-list" aria-label="Публикации факультета">
+    <ul class="news-grid news-list news-archive" aria-label="Публикации факультета" data-reveal-children>
       {% for post in news_posts %}
         <li>{% include "includes/news_card.html" with post=post heading_level=2 only %}</li>
       {% endfor %}

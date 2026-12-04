@@ -1,0 +1,37 @@
+{% extends "admin/index.html" %}
+{% load i18n %}
+
+{% block bodyclass %}{{ block.super }} faculty-dashboard{% endblock %}
+
+{% block content %}
+  <div id="content-main">
+    {% if faculty_metrics %}
+      <ul class="faculty-metrics" aria-label="Сводка по сайту">
+        {% for metric in faculty_metrics %}
+          <li><a href="{{ metric.url }}"><strong>{{ metric.count }}</strong><span>{{ metric.label }}</span></a></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    <div class="faculty-admin-sections">
+      {% for section in faculty_sections %}
+        <section class="faculty-admin-section">
+          <h2>{{ section.title }}</h2>
+          <ul>
+            {% for entry in section.entries %}
+              <li>
+                {% if entry.admin_url %}<a class="faculty-model-link" href="{{ entry.admin_url }}">{{ entry.name }}</a>
+                {% else %}<span>{{ entry.name }}</span>{% endif %}
+                {% if entry.add_url %}<a class="addlink" href="{{ entry.add_url }}" aria-label="Добавить запись в раздел «{{ entry.name }}»">{% translate 'Add' %}</a>{% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endfor %}
+    </div>
+    {% if other_apps %}
+      {% include "admin/app_list.html" with app_list=other_apps show_changelinks=False %}
+    {% elif not faculty_sections %}
+      {% include "admin/app_list.html" with app_list=app_list show_changelinks=True %}
+    {% endif %}
+  </div>
+{% endblock %}

@@ -1,11 +1,28 @@
-from django.contrib.messages.views import SuccessMessageMixin
-from django.http import QueryDict
-from django.urls import reverse
-from django.views.generic import DetailView, FormView, ListView, TemplateView
+from datetime import timedelta
 
+from django.contrib.messages.views import SuccessMessageMixin
+from django.db.models import Q
+from django.http import JsonResponse, QueryDict
+from django.urls import reverse
+from django.utils import timezone
+from django.views.generic import DetailView, FormView, ListView, TemplateView
+from django.views.decorators.http import require_POST
+
+from .assistant import answer_question
 from .forms import FeedbackForm, NewsFilterForm, ProgramFilterForm, SearchForm
-from .models import Department, Document, NewsPost, Program
+from .models import AdmissionPlan, Department, Document, FacultyEvent, NewsPost, Program
 from .search import filter_text
+
+
+NEWS_PAGE_SIZE = 12
+
+
+@require_POST
+def faculty_assistant(request):
+    question = request.POST.get('question', '').strip()
+    if not question or len(question) > 400:
+        return JsonResponse({'answer': 'Введи вопрос длиной от 1 до 400 символов.'}, status=400)
+    return JsonResponse(answer_question(question, request.POST.get('page', ''), request.POST.get('topic', '')))
 
 
 class SectionView(TemplateView):
@@ -13,19 +30,49 @@ class SectionView(TemplateView):
         context = super().get_context_data(**kwargs)
         slug = context['section']['slug']
 
-        if slug == 'about':
+        if slug in ('about', 'departments'):
             context['departments'] = Department.objects.filter(is_published=True)
         elif slug == 'directions':
             context.update(self.get_catalog_context())
         elif slug in Document.Section.values:
             context['documents'] = Document.objects.filter(section=slug, is_published=True)
+        if section := context['section'].get('document_section'):
+            context['documents'] = Document.objects.filter(section=section, is_published=True)
+        keywords = {
+            'science': ('конференци', 'исследован', 'хакатон'),
+            'achievements': ('побед', 'стипендиат', 'награ', 'призер', 'призёр'),
+        }.get(slug)
+        if keywords:
+            articles = NewsPost.objects.published()
+            matches = Q()
+            for keyword in keywords:
+                matches |= Q(pk__in=filter_text(articles, keyword, 'title', 'body').values('pk'))
+            context['topic_news'] = articles.filter(matches)[:3]
+        if slug == 'science':
+            today = timezone.localdate()
+            scientific_events = FacultyEvent.objects.filter(is_scientific=True)
+            context['science_events'] = scientific_events.filter(end__gte=today)[:6]
+            context['recent_science_events'] = scientific_events.filter(
+                end__gte=today - timedelta(days=6), end__lt=today,
+            ).order_by('-end')[:6]
 
         return context
 
     def get_catalog_context(self):
         form = ProgramFilterForm(self.request.GET, label_suffix='')
         programs = Program.objects.filter(is_published=True).select_related('department')
-        context = {'filter_form': form}
+        existing_levels = set(programs.values_list('education_level', flat=True))
+        context = {
+            'filter_form': form,
+            'catalog_query': QueryDict('', mutable=True),
+            'catalog_levels': [('', 'Все программы'), *(
+                (value, label) for value, label in Program.EducationLevel.choices if value in existing_levels
+            )],
+        }
+        if self.request.user.is_authenticated:
+            plan = AdmissionPlan.objects.filter(user=self.request.user).first()
+            if plan:
+                context['favorite_program_ids'] = set(plan.favorites.values_list('pk', flat=True))
 
         if not form.is_valid():
             context['programs'] = programs.none()
@@ -46,7 +93,12 @@ class SectionView(TemplateView):
             active_level=Program.EducationLevel(level).label if level else '',
             active_department=department,
             has_filters=bool(query or level or department),
+            active_level_value=level,
         )
+        if query:
+            context['catalog_query']['q'] = query
+        if department:
+            context['catalog_query']['department'] = f'{department.pk}'
         return context
 
 
@@ -72,6 +124,7 @@ class SearchView(TemplateView):
                     query,
                     'title',
                 ),
+                news=filter_text(NewsPost.objects.published(), query, 'title', 'summary', 'body'),
             )
 
         return context
@@ -98,13 +151,34 @@ class HomeView(TemplateView):
     template_name = 'home.html'
 
     def get_context_data(self, **kwargs):
-        latest_news = NewsPost.objects.published().select_related('category')[:3]
-        return super().get_context_data(latest_news=latest_news, **kwargs)
+        latest_news = NewsPost.objects.published().select_related('category')[:NEWS_PAGE_SIZE]
+        upcoming_events = FacultyEvent.objects.filter(end__gte=timezone.localdate()).order_by(
+            '-is_open_day', 'end', 'start', 'pk',
+        )[:3]
+        return super().get_context_data(latest_news=latest_news, upcoming_events=upcoming_events, **kwargs)
+
+
+class EventsView(ListView):
+    template_name = 'sections/events.html'
+    context_object_name = 'events'
+    extra_context = {'section': {'slug': 'events', 'title': 'События'}}
+
+    def get_queryset(self):
+        return FacultyEvent.objects.filter(end__gte=timezone.localdate())
+
+    def get_context_data(self, **kwargs):
+        today = timezone.localdate()
+        return super().get_context_data(
+            recent_events=FacultyEvent.objects.filter(
+                end__gte=today - timedelta(days=6), end__lt=today,
+            ).order_by('-end'),
+            **kwargs,
+        )
 
 
 class NewsListView(ListView):
     context_object_name = 'news_posts'
-    paginate_by = 10
+    paginate_by = NEWS_PAGE_SIZE
 
     def get_queryset(self):
         published_posts = NewsPost.objects.published()
@@ -150,3 +224,7 @@ class NewsDetailView(DetailView):
     queryset = NewsPost.objects.published().select_related('category')
     context_object_name = 'post'
     template_name = 'sections/news_detail.html'
+
+    def get_context_data(self, **kwargs):
+        other_news = NewsPost.objects.published().exclude(pk=self.object.pk)[:4]
+        return super().get_context_data(other_news=other_news, **kwargs)

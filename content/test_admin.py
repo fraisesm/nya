@@ -1,0 +1,53 @@
+from datetime import timedelta
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from .models import FacultyEvent, FeedbackMessage, NewsPost
+
+
+class FacultyAdminTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        users = get_user_model().objects
+        cls.admin = users.create_superuser(username='admin-test')
+        cls.editor = users.create_user(username='editor-test', is_staff=True)
+        cls.editor.user_permissions.add(Permission.objects.get(codename='view_newspost'))
+        NewsPost.objects.create(title='Тестовый черновик')
+        FeedbackMessage.objects.create(name='Студент', email='student@example.com', subject='Вопрос', message='Текст')
+        today = timezone.localdate()
+        cls.upcoming = FacultyEvent.objects.create(
+            title='Семинар', start=today, end=today, source_url='https://example.com/upcoming', is_scientific=True,
+        )
+        yesterday = today - timedelta(days=1)
+        FacultyEvent.objects.create(title='Прошедшее событие', start=yesterday, end=yesterday, source_url='https://example.com/past')
+
+    def test_dashboard_links_to_the_filtered_lists(self):
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse('admin:index'))
+        self.assertTemplateUsed(response, 'admin/faculty_index.html')
+        metrics = {row['label']: row for row in response.context['faculty_metrics']}
+        self.assertEqual({name: row['count'] for name, row in metrics.items()}, {
+            'Новые обращения': 1, 'Черновики новостей': 1, 'Предстоящие события': 1,
+        })
+        events = self.client.get(metrics['Предстоящие события']['url'])
+        self.assertEqual(list(events.context['cl'].result_list), [self.upcoming])
+        drafts = self.client.get(metrics['Черновики новостей']['url'])
+        self.assertContains(drafts, 'Тестовый черновик')
+
+    def test_dashboard_shows_only_authorized_models(self):
+        self.client.force_login(self.editor)
+        response = self.client.get(reverse('admin:index'))
+        self.assertContains(response, reverse('admin:content_newspost_changelist'))
+        self.assertNotContains(response, reverse('admin:content_newspost_add'))
+        self.assertNotContains(response, 'Новые обращения')
+        self.assertNotContains(response, 'Предстоящие события')
+        self.assertEqual(self.client.get(reverse('admin:content_feedbackmessage_changelist')).status_code, 403)
+
+    def test_login_uses_faculty_branding(self):
+        response = self.client.get(reverse('admin:login'))
+        self.assertContains(response, 'Панель управления КТИиИБ')
+        self.assertContains(response, 'faculty/css/admin.css')

@@ -4,6 +4,6 @@
     {% if parent_slug %}
       <li><a href="{% url parent_slug %}">{{ parent_label }}</a></li>
     {% endif %}
-    <li><span aria-current="page">{{ current_title }}</span></li>
+    {% if current_title %}<li><span aria-current="page">{{ current_title }}</span></li>{% endif %}
   </ol>
 </nav>

@@ -1,0 +1,159 @@
+from datetime import date, timedelta
+
+from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from .management.commands.import_faculty_events import parse_open_day, parse_report_date, parse_science_events
+from .models import Department, FacultyEvent, Program
+
+
+class FacultyAssistantTests(TestCase):
+    def test_answers_use_local_links_and_route_complex_questions(self):
+        examples = (
+            ('Где взять справку об обучении?', '/students/#student-center-title'),
+            ('Какие документы нужны для поступления?', '/admissions/#admission-documents'),
+            ('Сколько баллов нужно для поступления на бюджет?', 'tel:+78632370260'),
+            ('Могу ли я взять академический отпуск на заочном?', 'tel:+78632613879'),
+            ('Когда день открытых дверей?', '/#faculty-events-title'),
+        )
+        for question, expected in examples:
+            with self.subTest(question=question):
+                reply = self.client.post(reverse('faculty-assistant'), {'question': question})
+                self.assertEqual(reply.status_code, 200)
+                self.assertIn(expected, [link['href'] for link in reply.json()['links']])
+
+    def test_handles_spam_and_empty_questions(self):
+        url = reverse('faculty-assistant')
+        self.assertIn('не издевайся', self.ask('аааааааа')['answer'])
+        self.assertEqual(self.client.post(url, {'question': '  '}).status_code, 400)
+
+    def ask(self, question, **context):
+        return self.client.post(reverse('faculty-assistant'), {'question': question, **context}).json()
+
+    def test_jokes_about_stirlitz_rotate_when_asked_for_another(self):
+        first = self.ask('Расскажи анекдтоты про Штирлица')
+        second = self.ask('Ещё один', topic=first['topic'])
+        self.assertIn('Штирлиц', first['answer'])
+        self.assertIn('Штирлиц', second['answer'])
+        self.assertNotEqual(first['answer'], second['answer'])
+
+    def test_casual_chat_does_not_get_in_the_way_of_a_real_question(self):
+        self.assertIn('мог промахнуться', self.ask('Ты тупой?')['answer'].lower())
+        self.assertIn('Космическую делегацию', self.ask('У вас есть НЛО?')['answer'])
+        result = self.ask('Где расписание и расскажи анекдот про Штирлица')
+        self.assertIn('/students/#student-schedule', [link['href'] for link in result['links']])
+        self.assertIn('Штирлиц', result['answer'])
+
+    def test_short_follow_ups_keep_and_can_change_the_office(self):
+        initial = self.ask('Где заочный деканат?')
+        saturday = self.ask('А в субботу?', topic=initial['topic'])
+        self.assertIn('сб 09:00–14:00', saturday['answer'])
+        self.assertNotIn('кабинет', saturday['answer'])
+        full_time = self.ask('А очный?', topic=saturday['topic'])
+        self.assertIn('Очный деканат', full_time['answer'])
+        cost = self.ask('А сколько стоит?', topic=self.ask('Как поступить?')['topic'])
+        self.assertIn('tel:+78632370260', [link['href'] for link in cost['links']])
+
+    def test_two_questions_can_return_two_distinct_answers(self):
+        result = self.ask('Где взять справку об обучении и как узнать расписание?')
+        self.assertIn('Моём МФЦ', result['answer'])
+        self.assertIn('учебную группу', result['answer'])
+        self.assertEqual(len(result['links']), 2)
+
+    def test_assistant_introduces_itself_and_lists_faculty_sources(self):
+        for question in ('Кто ты?', 'Ты GigaChat?', 'Какая ты модель?'):
+            with self.subTest(question=question):
+                identity = self.ask(question)
+                self.assertIn('Я GigaChat, модель от Сбера.', identity['answer'])
+        sources = self.ask('А на чём?', topic=identity['topic'])
+        self.assertIn('опубликованные документы', sources['answer'])
+        self.assertIn('/events/', [link['href'] for link in sources['links']])
+        combined = self.ask('Какая у тебя модель и на чём ты обучен?')
+        self.assertIn('GigaChat', combined['answer'])
+        self.assertIn('опубликованные документы', combined['answer'])
+
+    def test_assistant_recognizes_typos_and_wrong_keyboard_layout(self):
+        examples = (
+            ('Где распсиание?', '/students/#student-schedule'),
+            ('Где взять саправку?', '/students/#student-center-title'),
+            ('Как получить спраку?', '/students/#student-center-title'),
+            ('Какие докумнты нужны для паступления?', '/admissions/#admission-documents'),
+            ('ulf hfcgbcfybt?', '/students/#student-schedule'),
+        )
+        for question, expected in examples:
+            with self.subTest(question=question):
+                result = self.ask(question)
+                self.assertIn(expected, [link['href'] for link in result['links']])
+        self.assertIn('GigaChat', self.ask('Ты гигачта?')['answer'])
+        self.assertIn('GigaChat', self.ask('rnj ns?')['answer'])
+        self.assertEqual(self.ask('жирафф')['links'], [])
+
+    def test_typo_recovery_preserves_unambiguous_admission_and_contact_questions(self):
+        cost = self.ask('Сколько стоит контракт?')
+        self.assertIn('tel:+78632370260', [link['href'] for link in cost['links']])
+        contacts = self.ask('Как узнать контакт?')
+        self.assertIn('Чьи контакты нужны', contacts['answer'])
+        dean = self.ask('Где заочныи деканат?')
+        saturday = self.ask('А в суботу?', topic=dean['topic'])
+        self.assertIn('сб 09:00–14:00', saturday['answer'])
+
+    def test_ambiguous_documents_question_asks_for_context(self):
+        result = self.ask('Документы')
+        self.assertEqual(result['topic'], 'documents')
+        result = self.ask('Для поступления', topic=result['topic'])
+        self.assertIn('документ об образовании', result['answer'])
+
+    def test_event_answer_uses_upcoming_published_calendar_dates(self):
+        today = timezone.localdate()
+        FacultyEvent.objects.create(
+            title='Прошлый день открытых дверей', start=today - timedelta(days=1), end=today - timedelta(days=1),
+            source_url='https://www.rsue.ru/past', is_open_day=True,
+        )
+        event = FacultyEvent.objects.create(
+            title='День открытых дверей университета', start=today, end=today, time='13:30',
+            source_url='https://www.rsue.ru/upcoming', is_open_day=True,
+        )
+        result = self.ask('Когда ДОД?')
+        self.assertIn('13:30', result['answer'])
+        self.assertIn(event.title, result['answer'])
+        self.assertNotIn('Прошлый', result['answer'])
+        self.assertIn(f'/events/#event-{event.pk}', [link['href'] for link in result['links']])
+
+    def test_program_lookup_returns_a_local_card_by_code_and_inflected_name(self):
+        department = Department.objects.create(name='Программирование', is_published=True)
+        program = Program.objects.create(
+            code='09.03.04', title='Программная инженерия', department=department,
+            education_level=Program.EducationLevel.BACHELOR, is_published=True,
+        )
+        for question in ('Что за 09.03.04?', 'Расскажи о программной инженерии'):
+            with self.subTest(question=question):
+                result = self.ask(question)
+                self.assertIn(program.title, result['answer'])
+                self.assertIn(f'/directions/#program-{program.pk}', [link['href'] for link in result['links']])
+
+
+class FacultyEventDateTests(SimpleTestCase):
+    def test_open_day_uses_event_date_instead_of_publication_date(self):
+        detail = (
+            '<span class="news-date-time">16 ноября 2026</span>'
+            '<h3>День открытых дверей</h3><div>Приглашаем абитуриентов<br>'
+            '<b>Когда:</b> 21 ноября в 13.30</div></div>'
+        )
+        self.assertEqual(parse_open_day(detail, date(2026, 11, 16)), (date(2026, 11, 21), '13:30'))
+
+    def test_science_invitation_preserves_date_range(self):
+        html = (
+            '<h1>РГЭУ приглашает Вас принять участие в:</h1><ul>'
+            '<li>Научная конференция, 04–05 декабря 2026 года. <a href="/nauka/pismo.pdf">Письмо</a></li>'
+            '<li>Форум, 31 ноября 2026 года. <a href="/nauka/forum.pdf">Письмо</a></li></ul>'
+        )
+        self.assertEqual(list(parse_science_events(html)), [(
+            'Научная конференция', date(2026, 12, 4), date(2026, 12, 5), 'https://www.rsue.ru/nauka/pismo.pdf',
+        )])
+
+    def test_science_report_requires_explicit_event_date(self):
+        title = 'День математика отметили в РГЭУ (РИНХ)'
+        published = date(2026, 12, 2)
+        self.assertEqual(parse_report_date(title, '1 декабря состоялось празднование.', published), date(2026, 12, 1))
+        self.assertIsNone(parse_report_date(title, 'Мероприятие состоялось в РГЭУ.', published))

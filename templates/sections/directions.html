@@ -1,42 +1,37 @@
 {% extends "section.html" %}
 
-{% block section_lead %}
-  <p>Найдите опубликованные программы факультета по названию, коду, уровню образования или кафедре.</p>
-{% endblock %}
-
 {% block section_content %}
-  <div class="section-card filter-panel">
-    <form class="catalog-form" method="get" action="{% url 'directions' %}" role="search" aria-label="Поиск и фильтры каталога">
-      <div class="form-field">
-        <label for="{{ filter_form.q.id_for_label }}">Название или код</label>
-        {{ filter_form.q }}
-        {{ filter_form.q.errors }}
-      </div>
-      <div class="form-field">
-        {{ filter_form.level.label_tag }}
-        {{ filter_form.level }}
-        {{ filter_form.level.errors }}
-      </div>
+  {% if programs or has_filters or filter_form.errors %}
+  <div class="program-finder">
+    <nav class="program-levels" aria-label="Уровень подготовки">
+      {% for value, label in catalog_levels %}
+        <a class="pill" href="{% url 'directions' %}{% querystring catalog_query level=value %}"{% if active_level_value|default:'' == value %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <form class="catalog-form" method="get" action="{% url 'directions' %}" aria-label="Отбор по кафедре">
+      <input type="hidden" name="level" value="{{ active_level_value|default:'' }}">
+      {{ filter_form.level.errors }}
+      {{ filter_form.q.errors }}
       <div class="form-field">
         {{ filter_form.department.label_tag }}
         {{ filter_form.department }}
         {{ filter_form.department.errors }}
       </div>
-      <div class="form-actions">
-        <button class="pill pill--primary" type="submit">Применить</button>
-        <a class="pill" href="{% url 'directions' %}">Сбросить</a>
-      </div>
+      <button class="pill" type="submit">Показать программы</button>
     </form>
     {% if has_filters %}
       <ul class="active-filters" aria-label="Активные фильтры">
         {% if active_query %}<li><strong>Поиск</strong> {{ active_query }}</li>{% endif %}
         {% if active_level %}<li><strong>Уровень</strong> {{ active_level }}</li>{% endif %}
         {% if active_department %}<li><strong>Кафедра</strong> {{ active_department.name }}</li>{% endif %}
+        <li><a href="{% url 'directions' %}">Сбросить отбор</a></li>
       </ul>
     {% endif %}
   </div>
+  {% endif %}
 
   {% if programs %}
+    <p class="program-result-count">Программ в списке: {{ programs|length }}</p>
     <ul class="directions-grid section-grid section-grid--list" aria-label="Образовательные программы">
       {% for program in programs %}
         <li class="direction-card program-card search-target{% cycle '' ' direction-card--blue' %}" id="program-{{ program.pk }}">
@@ -47,25 +42,33 @@
           {% if program.official_url %}
             <a class="section-link program-link" href="{{ program.official_url }}">Официальная страница программы</a>
           {% endif %}
+          {% if request.user.is_authenticated %}
+            {% if program.pk in favorite_program_ids %}
+              <a class="pill" href="{% url 'admission-plan' %}">В плане поступления</a>
+            {% else %}
+              <form method="post" action="{% url 'favorite-program' program.pk %}">
+                {% csrf_token %}<input type="hidden" name="catalog" value="1">
+                <button class="pill" type="submit" name="action" value="save">Добавить в план</button>
+              </form>
+            {% endif %}
+          {% endif %}
         </li>
       {% endfor %}
     </ul>
-  {% else %}
+  {% elif filter_form.errors or has_filters %}
     <div class="section-card section-empty">
       <p>
         {% if filter_form.errors %}
           Проверь параметры или сбрось фильтры.
-        {% elif has_filters %}
-          По выбранным условиям направления не найдены.
         {% else %}
-          Направления подготовки пока не опубликованы.
+          По выбранным условиям направления не найдены.
         {% endif %}
       </p>
-      {% if not filter_form.errors and not has_filters %}
-        <ul class="content-links">
-          <li><a class="section-link" href="{{ official_links.faculty_admissions }}">Образовательные программы на портале для абитуриентов</a></li>
-        </ul>
-      {% endif %}
     </div>
+  {% else %}
+    <section class="section-card">
+      <p>На портале приёмной комиссии собраны направления факультета и сведения о наборе.</p>
+      <a class="pill pill--primary" href="{{ official_links.faculty_admissions }}">Посмотреть программы на портале РГЭУ</a>
+    </section>
   {% endif %}
 {% endblock %}

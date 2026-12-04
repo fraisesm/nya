@@ -1,0 +1,27 @@
+{% extends "account/base.html" %}
+{% block account_content %}
+  <div class="account-grid">
+    <section class="account-panel">
+      <h2>Отправить предложение</h2>
+      <form method="post" class="account-form">
+        {% csrf_token %}{{ form.as_div }}
+        <button class="pill pill--primary" type="submit">Отправить</button>
+      </form>
+    </section>
+    <section class="account-panel">
+      <h2>Мои предложения</h2>
+      <ul class="account-list">
+        {% for item in items %}
+          <li>
+            <p class="account-meta"><time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:'j E Y' }}</time> · {{ item.get_status_display }}</p>
+            <h3>{{ item.title }}</h3>
+            {% if item.page %}<p class="account-meta">{{ item.page }}</p>{% endif %}
+            <p>{{ item.description|linebreaksbr }}</p>
+            {% if item.response %}<p><strong>Ответ редакции</strong><br>{{ item.response|linebreaksbr }}</p>{% endif %}
+          </li>
+        {% empty %}<li>Ты пока ничего не отправлял.</li>{% endfor %}
+      </ul>
+      {% include "account/paging.html" with page=items param="p" only %}
+    </section>
+  </div>
+{% endblock %}

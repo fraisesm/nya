@@ -1,0 +1,16 @@
+{% extends "section.html" %}
+
+{% block section_content %}
+  <section class="section-card" aria-labelledby="events-list-title">
+    <h2 id="events-list-title">Ближайшие события</h2>
+    {% include "includes/event_list.html" with entries=events only %}
+    <p><a class="section-link" href="{{ official_links.calendar }}">Официальный календарь РГЭУ</a></p>
+    <p><a class="section-link" href="{% url 'subscriptions' %}">Подписаться на события</a></p>
+  </section>
+  {% if recent_events %}
+    <section class="section-card">
+      <h2>Прошли за последнюю неделю</h2>
+      {% include "includes/event_list.html" with entries=recent_events only %}
+    </section>
+  {% endif %}
+{% endblock %}

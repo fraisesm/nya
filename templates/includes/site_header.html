@@ -1,16 +1,18 @@
 {% load static %}
 <header class="site-header">
   <div class="header-bar container">
-    <a class="brand" href="{% url 'home' %}" aria-label="Факультет компьютерных технологий и информационной безопасности РГЭУ (РИНХ), главная">
-      <img src="{% static 'faculty/images/logo.webp' %}" alt="" width="56" height="40">
+    <a class="brand" href="{% url 'home' %}"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %} aria-label="Факультет КТИиИБ РГЭУ (РИНХ) — главная страница">
+      <img src="{% static 'faculty/images/logo.webp' %}" alt="" width="66" height="48">
       <span class="brand-name">
-        <strong>Факультет КТИиИБ</strong>
+        <strong><span class="brand-prefix">Факультет </span>КТИиИБ</strong>
         <span>РГЭУ (РИНХ)</span>
       </span>
     </a>
     <div class="header-actions">
+      <a class="pill header-account" href="{% url 'account' %}"{% if request.resolver_match.url_name == 'account' %} aria-current="page"{% endif %}>Кабинет</a>
       <button class="header-button search-toggle" type="button" aria-controls="header-search" aria-expanded="false" aria-label="Открыть поиск" hidden>
         <span class="search-icon" aria-hidden="true"></span>
+        <span class="search-label">Поиск</span>
       </button>
       <button class="header-button menu-toggle" type="button" aria-controls="site-navigation" aria-expanded="false" aria-label="Открыть меню" hidden>
         <span class="menu-icon" aria-hidden="true"></span>

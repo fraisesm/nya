@@ -11,7 +11,7 @@
         <ul class="nav-list header-subnav" id="subnav-{{ item.slug }}">
           {% for slug, target, label in item.children %}
             <li>
-              <a class="nav-item" href="{% url slug %}{% if target %}#{{ target }}{% endif %}"{% if not target and request.resolver_match.url_name == slug %} aria-current="page"{% endif %}>{{ label }}</a>
+              <a class="nav-item" href="{% url slug %}{% if target %}#{{ target }}{% endif %}"{% if target == 'admission-faq' %} data-section-dialog{% elif not target and request.resolver_match.url_name == slug %} aria-current="page"{% endif %}>{{ label }}</a>
             </li>
           {% endfor %}
         </ul>
