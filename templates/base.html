@@ -5,9 +5,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Информационный сайт факультета компьютерных технологий и информационной безопасности РГЭУ (РИНХ).">
-  <title>{% block title %}КТИиИБ РГЭУ (РИНХ){% endblock %}</title>
+  <title>{% block title %}КТиИБ РГЭУ (РИНХ){% endblock %}</title>
   <link rel="stylesheet" href="{% static 'faculty/css/site.css' %}?v=13">
-  <link rel="stylesheet" href="{% static 'faculty/css/components.css' %}?v=12">
+  <link rel="stylesheet" href="{% static 'faculty/css/components.css' %}?v=13">
   <link rel="stylesheet" href="{% static 'faculty/css/refinements.css' %}?v=5">
   {% block page_styles %}{% endblock %}
   <script src="{% static 'faculty/js/menu.js' %}?v=4" defer></script>
@@ -17,13 +17,13 @@
 </head>
 <body>
   <a class="skip-link" href="#main-content">К основному содержанию</a>
-  {% include "includes/site_header.html" %}
+  {% block site_header %}{% include "includes/site_header.html" %}{% endblock %}
 
   <main id="main-content" class="site-main container" tabindex="-1">
     {% block content %}{% endblock %}
   </main>
 
-  {% include "includes/site_footer.html" %}
+  {% block site_footer %}{% include "includes/site_footer.html" %}{% endblock %}
   {% include "includes/faculty_assistant.html" %}
   <dialog class="section-dialog" aria-labelledby="dialog-title">
     <div class="dialog-header">
@@ -31,7 +31,7 @@
       <div class="dialog-actions">
         <a class="header-button dialog-page-link" href="{% url 'home' %}" aria-label="Открыть на странице" title="Открыть на странице">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M13 5h6v6m0-6-9 9m1-8H6a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-5"/>
+            <path d="M6 4h12a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Zm3 5h6m-6 4h6m-6 4h4"/>
           </svg>
         </a>
         <form method="dialog">

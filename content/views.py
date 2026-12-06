@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 
 from .assistant import answer_question
 from .forms import FeedbackForm, NewsFilterForm, ProgramFilterForm, SearchForm
+from .home import home_data
 from .models import AdmissionPlan, Department, Document, FacultyEvent, NewsPost, Program
 from .search import filter_text
 
@@ -148,14 +149,22 @@ class FeedbackView(SuccessMessageMixin, FormView):
 
 
 class HomeView(TemplateView):
-    template_name = 'home.html'
+    template_name = 'home_react.html'
 
     def get_context_data(self, **kwargs):
-        latest_news = NewsPost.objects.published().select_related('category')[:NEWS_PAGE_SIZE]
-        upcoming_events = FacultyEvent.objects.filter(end__gte=timezone.localdate()).order_by(
+        latest_news = list(NewsPost.objects.published().select_related('category')[:NEWS_PAGE_SIZE])
+        today = timezone.localdate()
+        upcoming_events = list(FacultyEvent.objects.filter(end__gte=today).order_by(
             '-is_open_day', 'end', 'start', 'pk',
-        )[:3]
-        return super().get_context_data(latest_news=latest_news, upcoming_events=upcoming_events, **kwargs)
+        )[:3])
+        past_events = list(FacultyEvent.objects.filter(end__lt=today).order_by('-end', '-start', '-pk')[:3])
+        return super().get_context_data(
+            latest_news=latest_news,
+            upcoming_events=upcoming_events,
+            past_events=past_events,
+            home_data=home_data(latest_news[0] if latest_news else None, upcoming_events, past_events),
+            **kwargs,
+        )
 
 
 class EventsView(ListView):
@@ -172,6 +181,27 @@ class EventsView(ListView):
             recent_events=FacultyEvent.objects.filter(
                 end__gte=today - timedelta(days=6), end__lt=today,
             ).order_by('-end'),
+            **kwargs,
+        )
+
+
+class EventDetailView(DetailView):
+    model = FacultyEvent
+    context_object_name = 'event'
+    template_name = 'sections/event_detail.html'
+
+    def get_context_data(self, **kwargs):
+        event = self.object
+        source = event.official_source_url
+        description = event.description
+        if not description and source:
+            description = NewsPost.objects.published().filter(source_url=source).values_list('body', flat=True).first()
+        return super().get_context_data(
+            section={'slug': 'event-detail', 'title': event.title, 'parent_slug': 'events', 'parent_label': 'События'},
+            event_description=description,
+            official_event_source=source,
+            event_kind=event.event_kind,
+            checklist=event.checklist,
             **kwargs,
         )
 

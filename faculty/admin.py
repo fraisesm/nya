@@ -17,8 +17,8 @@ class FacultyAdminConfig(AdminConfig):
 
 
 class FacultyAdminSite(AdminSite):
-    site_header = 'Панель управления КТИиИБ'
-    site_title = 'КТИиИБ · Управление сайтом'
+    site_header = 'Панель управления КТиИБ'
+    site_title = 'КТиИБ · Управление сайтом'
     index_title = 'Управление сайтом'
     index_template = 'admin/faculty_index.html'
 

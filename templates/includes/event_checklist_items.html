@@ -1,0 +1,6 @@
+<fieldset class="event-checklist-options">
+  <legend class="visually-hidden">Что взять с собой</legend>
+  {% for item in checklist.items %}
+    <label><input type="checkbox"><span>{{ item }}</span></label>
+  {% endfor %}
+</fieldset>

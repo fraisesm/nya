@@ -57,7 +57,7 @@ def subscription_feed(subscriptions):
     for update in updates[:30]:
         if update.event:
             item = update.event
-            url = f"{reverse('events')}#event-{item.pk}"
+            url = item.get_absolute_url()
         elif update.document:
             item = update.document
             route = 'admission-documents' if item.section == Document.Section.ADMISSIONS else 'student-documents'

@@ -1,0 +1,37 @@
+{% extends "section.html" %}
+
+{% block section_content %}
+  <div class="section-grid">
+    <section class="section-card" aria-labelledby="event-facts-title">
+      <h2 id="event-facts-title">Дата и место</h2>
+      <dl class="fact-list">
+        <dt>Дата</dt>
+        <dd>
+          <time datetime="{{ event.start|date:'Y-m-d' }}">{{ event.start|date:"j E Y" }}</time>
+          {% if event.end != event.start %} – <time datetime="{{ event.end|date:'Y-m-d' }}">{{ event.end|date:"j E Y" }}</time>{% endif %}
+        </dd>
+        {% if event.time %}<dt>Начало</dt><dd><time datetime="{{ event.time }}">{{ event.time }}</time></dd>{% endif %}
+        {% if event.location %}<dt>Место проведения</dt><dd>{{ event.location }}</dd>{% endif %}
+        <dt>Тип события</dt><dd>{{ event_kind.label }}</dd>
+        <dt>Статус</dt><dd>{% if event.is_past %}Прошло{% else %}Предстоит{% endif %}</dd>
+      </dl>
+    </section>
+
+    <section class="section-card" aria-labelledby="event-about-title">
+      <h2 id="event-about-title">О событии</h2>
+      {% if event_description %}<div class="news-body">{{ event_description|linebreaks }}</div>{% endif %}
+      {% if official_event_source %}
+        <p><a class="section-link" href="{{ official_event_source }}">Публикация на сайте РГЭУ (РИНХ)</a></p>
+      {% elif event_kind.value == 'open_day' %}
+        <p><a class="section-link" href="{{ official_links.admissions }}">Приёмная комиссия РГЭУ (РИНХ)</a></p>
+      {% else %}
+        <p><a class="section-link" href="{{ official_links.calendar }}">Официальный календарь РГЭУ (РИНХ)</a></p>
+      {% endif %}
+      {% if checklist %}
+        <h3>Что взять с собой</h3>
+        {% include "includes/event_checklist_items.html" with checklist=checklist only %}
+      {% endif %}
+    </section>
+  </div>
+  <p><a class="pill" href="{% url 'events' %}">Все события</a></p>
+{% endblock %}

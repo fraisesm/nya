@@ -1,12 +1,16 @@
 from html import unescape
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import models
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import strip_tags
 from django.utils.text import Truncator
+
+from .event_checklists import EventKind, attendance_checklist, classify_event
 
 
 DOCUMENT_EXTENSIONS = ('pdf', 'docx', 'xlsx', 'pptx')
@@ -123,6 +127,9 @@ class FeedbackMessage(models.Model):
 
 class FacultyEvent(models.Model):
     title = models.CharField('Название', max_length=240)
+    description = models.TextField('Описание', blank=True)
+    location = models.CharField('Место проведения', max_length=240, blank=True)
+    kind = models.CharField('Тип события', max_length=20, choices=EventKind.choices, blank=True)
     start = models.DateField('Дата начала')
     end = models.DateField('Дата окончания')
     time = models.CharField('Время', max_length=5, blank=True)
@@ -142,6 +149,31 @@ class FacultyEvent(models.Model):
         if self.is_scientific and prefix and opening_quote and closing_quote and title.strip():
             return title.strip()
         return self.title
+
+    @property
+    def checklist(self):
+        return attendance_checklist(self)
+
+    @property
+    def event_kind(self):
+        return classify_event(self)
+
+    @property
+    def is_past(self):
+        return self.end < timezone.localdate()
+
+    @property
+    def official_source_url(self):
+        try:
+            source = urlsplit(self.source_url)
+        except ValueError:
+            return ''
+        if source.scheme == 'https' and source.netloc.lower() in {'rsue.ru', 'www.rsue.ru'}:
+            return self.source_url
+        return ''
+
+    def get_absolute_url(self):
+        return reverse('event_detail', args=(self.pk,))
 
     def __str__(self):
         return self.title

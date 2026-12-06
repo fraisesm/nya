@@ -3,7 +3,7 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
-from content.views import EventsView, FeedbackView, HomeView, NewsDetailView, NewsListView, SearchView, SectionView, faculty_assistant
+from content.views import EventDetailView, EventsView, FeedbackView, HomeView, NewsDetailView, NewsListView, SearchView, SectionView, faculty_assistant
 
 from .sections import ABOUT_PAGES, DOCUMENT_PAGES, SECTIONS
 
@@ -13,6 +13,7 @@ urlpatterns = [
     path('search/', SearchView.as_view(), name='search'),
     path('assistant/', faculty_assistant, name='faculty-assistant'),
     path('events/', EventsView.as_view(), name='events'),
+    path('events/<int:pk>/', EventDetailView.as_view(), name='event_detail'),
     path('admin/', admin.site.urls),
     path('news/<int:pk>/', NewsDetailView.as_view(), name='news_detail'),
 ]

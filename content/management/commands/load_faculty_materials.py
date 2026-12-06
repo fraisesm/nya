@@ -67,7 +67,7 @@ def load_catalog():
 
 
 class Command(BaseCommand):
-    help = 'Наполняет каталог КТИиИБ и сохраняет локальные копии официальных документов.'
+    help = 'Наполняет каталог КТиИБ и сохраняет локальные копии официальных документов.'
 
     def handle(self, *args, **options):
         load_catalog()

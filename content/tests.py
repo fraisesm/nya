@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
 from urllib.parse import parse_qs, urlsplit
 
@@ -6,10 +6,11 @@ from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils.timezone import localdate
 
 from faculty.resources import DEAN_OFFICE, OFFICIAL_LINKS
 
-from .models import Department, Document, NewsCategory, NewsPost, Program
+from .models import Department, Document, FacultyEvent, NewsCategory, NewsPost, Program
 
 
 class SharedComponentsTests(TestCase):
@@ -66,6 +67,80 @@ class SharedComponentsTests(TestCase):
 
 
 class FacultyPagesTests(TestCase):
+    def test_event_checklist_depends_on_event_type_and_format(self):
+        today = localdate()
+        FacultyEvent.objects.bulk_create([
+            FacultyEvent(
+                title=title, start=today, end=today, is_open_day=open_day,
+                source_url=f'https://example.com/checklist/{index}/',
+            )
+            for index, (title, open_day) in enumerate([
+                ('День открытых дверей', True),
+                ('Конференция факультета', False),
+                ('День открытых дверей онлайн', False),
+                ('Фестиваль КВН «Кубок ректора»', False),
+            ])
+        ])
+
+        home = self.client.get(reverse('home'))
+        archive = self.client.get(reverse('events'))
+        cards = {event.title: event.checklist for event in archive.context['events']}
+        open_day = cards['День открытых дверей']
+        self.assertIn('Блокнот и ручка', open_day['items'])
+        self.assertTrue(open_day['items'][0].startswith('Паспорт'))
+        self.assertIsNone(cards['Конференция факультета'])
+        self.assertIsNone(cards['Фестиваль КВН «Кубок ректора»'])
+        self.assertTrue(cards['День открытых дверей онлайн']['items'][0].startswith('Ссылка на встречу'))
+        self.assertEqual(home.context['home_data']['events'][0]['checklist'], open_day)
+        self.assertContains(archive, 'popover="auto" role="dialog"', count=2)
+        self.assertContains(archive, '<input type="checkbox"><span>Блокнот и ручка</span>', count=1)
+
+    def test_home_lists_the_latest_past_events_after_upcoming_events(self):
+        today = localdate()
+        events = FacultyEvent.objects.bulk_create([
+            FacultyEvent(
+                title=f'Событие {days}',
+                start=today + timedelta(days=days),
+                end=today + timedelta(days=days),
+                source_url=f'https://example.com/events/{days}/',
+                is_open_day=days == 4,
+            )
+            for days in (-5, -12, -16, -25, 0, 4)
+        ])
+
+        response = self.client.get(reverse('home'))
+        cards = response.context['home_data']['events']
+        order = (events[5], events[4], *events[:3])
+        self.assertEqual([card['title'] for card in cards], [event.title for event in order])
+        self.assertEqual([card['past'] for card in cards], [False, False, True, True, True])
+        self.assertTrue(cards[0]['openDay'])
+        self.assertEqual(cards[0]['url'], reverse('event_detail', args=(events[5].pk,)))
+        self.assertEqual(cards[2]['url'], reverse('event_detail', args=(events[0].pk,)))
+        self.assertNotIn('time', cards[0])
+        self.assertIsNone(cards[2]['checklist'])
+        self.assertContains(response, '<span class="faculty-event-status">Прошло</span>', count=3)
+
+    def test_event_details_display_full_information_and_link_only_to_rsue(self):
+        today = localdate()
+        event = FacultyEvent.objects.create(
+            title='День открытых дверей КТиИБ', start=today, end=today, time='12:30',
+            location='Большая Садовая, 69, ауд. 307',
+            description='Презентация направлений подготовки и встреча с преподавателями.',
+            is_open_day=True, source_url='https://rsue.ru.evil.example/dod',
+        )
+        path = reverse('event_detail', args=(event.pk,))
+        self.assertContains(self.client.get(reverse('events')), f'href="{path}"')
+        for route in (reverse('events'), path):
+            self.assertNotContains(self.client.get(route), event.source_url)
+        details = self.client.get(path)
+        for value in (event.time, event.location, event.description, 'Что взять с собой'):
+            self.assertContains(details, value)
+
+        event.source_url = 'https://www.rsue.ru/DOD.php'
+        event.save(update_fields=['source_url'])
+        self.assertContains(self.client.get(path), f'href="{event.source_url}"')
+        self.assertEqual(self.client.get(reverse('event_detail', args=(event.pk + 100,))).status_code, 404)
+
     def test_quick_links_point_to_sections_with_working_resources(self):
         home = self.client.get(reverse('home'))
         for route, anchor in (
@@ -210,6 +285,10 @@ class NewsArchiveTests(TestCase):
     def test_home_shows_the_twelve_latest_published_posts(self):
         response = self.client.get(reverse('home'))
         self.assertEqual(list(response.context['latest_news']), [self.uncategorized_post, *self.posts[:-12:-1]])
+        featured = response.context['home_data']['featured']
+        self.assertEqual(featured['title'], self.uncategorized_post.title)
+        self.assertEqual(featured['url'], reverse('news_detail', args=(self.uncategorized_post.pk,)))
+        self.assertContains(response, 'id="faculty-home-data" type="application/json"')
 
     def test_archive_search_in_title_and_summary(self):
         for query, post in (

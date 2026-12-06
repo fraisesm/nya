@@ -1,6 +1,6 @@
 <aside class="faculty-events" aria-labelledby="faculty-events-title">
   <h2 id="faculty-events-title">События</h2>
-  {% if upcoming_events %}
+  {% if upcoming_events or past_events %}
     <ul class="faculty-event-list">
       {% for event in upcoming_events %}
         <li>
@@ -10,9 +10,20 @@
             {% else %}
               <time datetime="{{ event.start|date:'Y-m-d' }}">{% if event.start|date:"n-Y" == event.end|date:"n-Y" %}{{ event.start|date:"j" }}{% else %}{{ event.start|date:"j E" }}{% endif %}</time>–<time datetime="{{ event.end|date:'Y-m-d' }}">{{ event.end|date:"j E Y" }}</time>
             {% endif %}
-            {% if event.time %} · {{ event.time }}{% endif %}
           </p>
-          <a href="{% url 'events' %}#event-{{ event.pk }}" title="{{ event.title }}">{{ event.preview_title }}</a>
+          <a href="{{ event.get_absolute_url }}" title="{{ event.title }}">{{ event.preview_title }}</a>
+          {% include "includes/event_checklist.html" with event=event checklist=event.checklist only %}
+        </li>
+      {% endfor %}
+      {% for event in past_events %}
+        <li>
+          <p class="faculty-event-date">
+            <time datetime="{{ event.start|date:'Y-m-d' }}">{{ event.start|date:"j E Y" }}</time>
+            {% if event.end != event.start %}–<time datetime="{{ event.end|date:'Y-m-d' }}">{{ event.end|date:"j E Y" }}</time>{% endif %}
+            <span class="faculty-event-status">Прошло</span>
+          </p>
+          <a href="{{ event.get_absolute_url }}" title="{{ event.title }}">{{ event.preview_title }}</a>
+          {% include "includes/event_checklist.html" with event=event checklist=event.checklist only %}
         </li>
       {% endfor %}
     </ul>

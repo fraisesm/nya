@@ -49,5 +49,5 @@ class FacultyAdminTests(TestCase):
 
     def test_login_uses_faculty_branding(self):
         response = self.client.get(reverse('admin:login'))
-        self.assertContains(response, 'Панель управления КТИиИБ')
+        self.assertContains(response, 'Панель управления КТиИБ')
         self.assertContains(response, 'faculty/css/admin.css')

@@ -81,9 +81,9 @@ class EventPeriodFilter(admin.SimpleListFilter):
 
 @admin.register(FacultyEvent)
 class FacultyEventAdmin(admin.ModelAdmin):
-    list_display = ('title', 'start', 'end', 'time', 'is_open_day', 'is_scientific')
-    list_filter = (EventPeriodFilter, 'is_open_day', 'is_scientific')
-    search_fields = ('title', 'source_url')
+    list_display = ('title', 'start', 'end', 'time', 'kind', 'is_open_day', 'is_scientific')
+    list_filter = (EventPeriodFilter, 'kind', 'is_open_day', 'is_scientific')
+    search_fields = ('title', 'description', 'location', 'source_url')
 
     def get_search_results(self, request, queryset, search_term):
         return filter_text(queryset, search_term.strip(), *self.search_fields), False

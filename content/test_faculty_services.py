@@ -118,7 +118,7 @@ class FacultyAssistantTests(TestCase):
         self.assertIn('13:30', result['answer'])
         self.assertIn(event.title, result['answer'])
         self.assertNotIn('Прошлый', result['answer'])
-        self.assertIn(f'/events/#event-{event.pk}', [link['href'] for link in result['links']])
+        self.assertIn(reverse('event_detail', args=(event.pk,)), [link['href'] for link in result['links']])
 
     def test_program_lookup_returns_a_local_card_by_code_and_inflected_name(self):
         department = Department.objects.create(name='Программирование', is_published=True)

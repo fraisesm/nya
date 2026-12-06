@@ -7,12 +7,8 @@
           {% if event.end != event.start %}– <time datetime="{{ event.end|date:'Y-m-d' }}">{{ event.end|date:"j E Y" }}</time>{% endif %}
           {% if event.time %} · {{ event.time }}{% endif %}
         </p>
-        <h3>{{ event.title }}</h3>
-        {% if '/novosti.php?' in event.source_url %}
-          <a class="section-link" href="{{ event.source_url }}">Отчёт о мероприятии</a>
-        {% else %}
-          <a class="section-link" href="{{ event.source_url }}">Условия и место проведения</a>
-        {% endif %}
+        <h3><a class="section-link" href="{{ event.get_absolute_url }}">{{ event.title }}</a></h3>
+        {% include "includes/event_checklist.html" with event=event checklist=event.checklist only %}
       </li>
     {% endfor %}
   </ul>

@@ -1,0 +1,20 @@
+{% if checklist %}
+<div class="event-checklist">
+  <button class="event-checklist-toggle" type="button" popovertarget="event-checklist-{{ event.pk }}"
+    title="Что взять с собой" aria-label="Что взять с собой" aria-haspopup="dialog">
+    <span class="event-checklist-icon" aria-hidden="true"></span>
+  </button>
+  <div class="event-checklist-panel" id="event-checklist-{{ event.pk }}" popover="auto" role="dialog"
+    aria-labelledby="event-checklist-{{ event.pk }}-title">
+    <div class="event-checklist-header">
+      <div>
+        <h3 id="event-checklist-{{ event.pk }}-title">Что взять с собой</h3>
+        <p>{{ checklist.label }}</p>
+      </div>
+      <button type="button" class="event-checklist-close" popovertarget="event-checklist-{{ event.pk }}"
+        popovertargetaction="hide" aria-label="Закрыть чек-лист">×</button>
+    </div>
+    {% include "includes/event_checklist_items.html" with checklist=checklist only %}
+  </div>
+</div>
+{% endif %}
