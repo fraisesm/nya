@@ -4,7 +4,9 @@
 
 {% block content %}
   <section class="section-page section-page--{{ section.slug|default:'search' }}" aria-labelledby="section-title">
-    <header class="section-intro">
+    {{ section|json_script:"faculty-section-data" }}
+    <div id="react-section-intro"></div>
+    <header class="section-intro fh-intro-fallback">
       {% include "includes/breadcrumbs.html" with current_title=section.title parent_slug=section.parent_slug parent_label=section.parent_label only %}
       <h1 id="section-title">{{ section.title }}</h1>
     </header>

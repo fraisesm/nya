@@ -1,0 +1,184 @@
+#react-site:empty, #react-header:empty, #react-footer:empty,
+#react-section-intro:empty, #react-news:empty, #react-article:empty, #react-events:empty { display: none; }
+.fh-ready .fh-intro-fallback, .fh-news-ready .fh-news-fallback { display: none; }
+.fh-events-ready .fh-events-fallback { display: none; }
+
+.fh-ready:not(.fh-home-ready) #main-content {
+  width: min(1200px, calc(100% - clamp(32px, 8vw, 112px)));
+  padding-block: clamp(16px, 3vw, 38px) clamp(44px, 7vw, 92px);
+}
+.fh-ready .fh-footer { padding-bottom: max(42px, env(safe-area-inset-bottom)); }
+.fh-header a[aria-current] { color: var(--fh-blue-deep); background: var(--fh-mist); }
+.fh-header .fh-brand[aria-current] { background: transparent; }
+.fh-header .fh-account[aria-current] { color: #fff; background: var(--fh-blue-deep); }
+.fh-header .fh-account[aria-current]:hover { background: var(--fh-blue); }
+.fh-desktop-nav:has(.fh-subnav) > .fh-nav-links { gap: clamp(10px, 1.65vw, 24px); }
+.fh-nav-group { position: relative; display: flex; align-items: center; gap: 5px; }
+.fh-nav-group > a { white-space: nowrap; }
+.fh-subnav summary {
+  display: grid;
+  width: 28px;
+  height: 36px;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--fh-blue-deep);
+  cursor: pointer;
+  list-style: none;
+}
+.fh-subnav summary::-webkit-details-marker { display: none; }
+.fh-subnav summary span {
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.fh-subnav[open] summary span { transform: translateY(2px) rotate(225deg); }
+.fh-subnav summary:hover, .fh-subnav[open] summary { background: var(--fh-mist); }
+.fh-subnav[open] ul {
+  display: grid;
+  gap: 3px;
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  left: -12px;
+  width: max-content;
+  max-width: 19rem;
+  padding: 8px;
+  border: 1px solid var(--fh-border);
+  border-radius: 14px;
+  background: var(--white);
+  box-shadow: 0 12px 28px #102e421c;
+}
+.fh-desktop-nav .fh-subnav a { display: block; padding: 9px 10px; margin: 0; }
+.fh-section-intro, .fh-ready .account-heading {
+  display: grid;
+  gap: clamp(12px, 2vw, 23px);
+  align-content: center;
+  min-width: 0;
+  padding: clamp(24px, 5vw, 66px);
+  border-radius: clamp(20px, 2.8vw, 36px);
+  background: radial-gradient(ellipse at 93% 125%, #328eb5 0, transparent 62%), linear-gradient(116deg, #0a2e47, #124969);
+  color: #fff;
+}
+.fh-section-intro h1, .fh-ready .account-heading h1 {
+  max-width: 28ch;
+  color: inherit;
+  font-size: clamp(2.15rem, 5.3vw, 4.75rem);
+  line-height: 1.02;
+  letter-spacing: -.055em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.fh-breadcrumbs { color: #e0f0f9; font-size: .865rem; }
+.fh-breadcrumbs ol { display: flex; flex-wrap: wrap; gap: 3px 0; margin: 0; padding: 0; list-style: none; }
+.fh-breadcrumbs li + li::before { margin-inline: 8px; color: #a7cadc; content: "/" / ""; }
+.fh-breadcrumbs [aria-current] { overflow-wrap: anywhere; }
+.fh-breadcrumbs a { padding-block: 4px; border-radius: 4px; }
+.fh-breadcrumbs a:hover { color: #fff; text-decoration: underline; text-underline-offset: .22em; }
+.fh-section-intro a:focus-visible, .fh-ready .account-heading a:focus-visible { outline-color: #b6e4ff; }
+
+.fh-ready .section-page { gap: clamp(20px, 3vw, 36px); }
+.fh-ready .section-page :is(.section-grid, .about-topic-grid) { gap: clamp(12px, 2.5vw, 24px); }
+.fh-ready .section-page .section-card, .fh-ready .section-page .program-card,
+.fh-ready .account-panel, .fh-ready .account-nav {
+  min-width: 0;
+  padding: clamp(17px, 3vw, 32px);
+  border: 1px solid var(--fh-border);
+  border-radius: clamp(15px, 1.8vw, 24px);
+  background: var(--white);
+}
+.fh-ready .section-page .section-card--blue, .fh-ready .section-page .direction-card--blue,
+.fh-ready :is(.account-service, .account-program) { background: var(--fh-mist); }
+.fh-ready .account-service:hover { background: var(--fh-blue-light); }
+.fh-ready .section-page .section-card h2 {
+  color: var(--fh-title);
+  font-size: clamp(1.3rem, 2.45vw, 2rem);
+  line-height: 1.15;
+  letter-spacing: -.032em;
+  text-wrap: balance;
+}
+.fh-ready .section-page .section-index { padding: 0; border: 0; }
+.fh-ready .section-page :is(.section-index, .program-levels) a {
+  padding-inline: 14px;
+  border: 1px solid var(--fh-border);
+  border-radius: 999px;
+  text-decoration: none;
+}
+.fh-ready :is(.section-page, .account-page) .pill { min-height: 42px; border-radius: 9px; text-decoration: none; }
+.fh-ready :is(.section-page, .account-page) :is(.content-links, .section-records, .account-list) .section-link,
+.fh-ready .section-page .section-card p > .section-link {
+  border-radius: 4px;
+  color: var(--fh-blue-deep);
+  font-weight: 630;
+  text-decoration: none;
+}
+.fh-ready :is(.section-page, .account-page) :is(.content-links, .section-records, .account-list) .section-link:hover,
+.fh-ready .section-page .section-card p > .section-link:hover {
+  background: var(--fh-blue-light);
+  color: var(--fh-title);
+}
+.fh-ready .section-page :is(.section-card, .program-card) .section-link[href^="https://"]::after {
+  margin-left: .35em;
+  font-weight: 500;
+  content: "↗" / "";
+}
+.fh-ready .section-page .section-card:target { border-color: #4293bc; }
+.fh-ready .section-page .section-card:target > h2 { text-decoration: none; }
+.fh-ready .section-page .section-card > h2:target { color: var(--fh-blue); text-decoration: none; }
+.fh-ready .section-page .history-layout { margin-top: 20px; }
+.fh-ready .section-page .history-archive {
+  overflow: hidden;
+  border: 1px solid var(--fh-border);
+  border-radius: 16px;
+  background: var(--fh-mist);
+}
+.fh-ready .section-page .history-archive img { border-radius: 0; }
+.fh-ready .section-page .history-archive figcaption { padding: 4px 16px 16px; }
+.fh-ready .section-page .history-timeline time { color: var(--fh-blue-deep); }
+.fh-ready .section-page .history-timeline > li:nth-child(even)::before { background: #3b91b9; }
+.fh-ready .section-page--directions .program-finder {
+  padding: clamp(15px, 3vw, 26px);
+  border-radius: 18px;
+  background: var(--fh-mist);
+}
+.fh-ready .section-page--directions .program-meta { color: var(--fh-blue-deep); }
+.fh-ready .account-heading { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.fh-ready .account-nav { padding: 8px; }
+.fh-ready .account-nav a:is([aria-current], :hover) { color: var(--fh-blue-deep); }
+.fh-event-archive { display: grid; gap: clamp(24px, 4vw, 46px); }
+.fh-event-archive section { display: grid; gap: 14px; scroll-margin-top: 16px; }
+.fh-event-archive h2 { font-size: clamp(1.45rem, 3.2vw, 2.45rem); letter-spacing: -.04em; }
+.fh-event-archive .fh-event-list { list-style: none; padding: 0; margin: 0; }
+.fh-event-archive .fh-event-list > li { min-width: 0; overflow-wrap: anywhere; }
+.fh-event-archive .fh-event-list > li > a:hover { color: var(--fh-blue); }
+.fh-event-archive .fn-pagination { justify-content: start; }
+.fh-events-fallback { display: grid; gap: 16px; }
+
+@media (min-width: 720px) {
+  .fh-ready :is(.section-page--about, .section-page--admissions, .section-page--students) > .section-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+}
+@media (max-width: 980px) {
+  .fh-mobile-nav .fh-nav-group { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0; border-top: 1px solid var(--fh-border); }
+  .fh-mobile-nav .fh-nav-group a { white-space: normal; border: 0; border-radius: 8px; }
+  .fh-mobile-nav .fh-subnav { display: contents; }
+  .fh-mobile-nav .fh-subnav summary { justify-self: end; width: 44px; height: 40px; }
+  .fh-mobile-nav .fh-subnav[open] ul {
+    grid-column: 1 / -1;
+    position: static;
+    width: auto;
+    max-width: none;
+    padding: 3px 10px 8px;
+    border: 0;
+    background: var(--fh-mist);
+    box-shadow: none;
+  }
+  .fh-mobile-nav .fh-subnav a:hover { background: var(--fh-blue-light); }
+}
+@media (max-width: 600px) {
+  .fh-ready .account-heading { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .fh-ready .account-heading .pill { justify-self: start; }
+}

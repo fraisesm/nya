@@ -1,6 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { createRoot } from 'react-dom/client';
+import { LinkList } from './chrome.jsx';
 
 import './home.css';
 
@@ -11,9 +9,6 @@ const milestones = [
   ['2023', 'RinHack', 'На VII региональном хакатоне работали свыше 270 участников из шести регионов.'],
 ];
 
-function ExternalArrow() {
-  return <span aria-hidden="true">↗</span>;
-}
 
 function ActionLink({ href, children, secondary = false }) {
   return (
@@ -23,76 +18,11 @@ function ActionLink({ href, children, secondary = false }) {
   );
 }
 
-function LinkList({ links }) {
-  return <ul>{links.map(([label, url]) => <li key={label}><a href={url}>{label}</a></li>)}</ul>;
-}
-
-function Brand({ urls, images }) {
-  return (
-    <a className="fh-brand" href={urls.home} aria-label="КТиИБ РГЭУ (РИНХ), главная">
-      <img src={images.logo} alt="" width="56" height="46" />
-      <span><strong>КТиИБ</strong><small>РГЭУ (РИНХ)</small></span>
-    </a>
-  );
-}
-
-function Header({ urls, images, navigation }) {
-  const [openPanel, setOpenPanel] = useState(null);
-  const searchButton = useRef(null);
-  const menuButton = useRef(null);
-  const searchInput = useRef(null);
-
-  useLayoutEffect(() => {
-    if (openPanel === 'search') searchInput.current.focus();
-  }, [openPanel]);
-
-  function closePanelOnEscape(event) {
-    if (event.key !== 'Escape' || !openPanel) return;
-    (openPanel === 'search' ? searchButton : menuButton).current.focus();
-    setOpenPanel(null);
-  }
-
-  return (
-    <header className="fh-header" onKeyDown={closePanelOnEscape}>
-      <div className="fh-container fh-header-bar">
-        <Brand urls={urls} images={images} />
-        <nav className="fh-desktop-nav" aria-label="Основная навигация">
-          <LinkList links={navigation.map(({ label, url }) => [label, url])} />
-        </nav>
-        <div className="fh-header-actions">
-          <button type="button" className="fh-circle-button" ref={searchButton} aria-label="Поиск по сайту"
-            aria-controls="fh-search" aria-expanded={openPanel === 'search'}
-            onClick={() => setOpenPanel(openPanel === 'search' ? null : 'search')}>
-            <span className="fh-search-icon" aria-hidden="true" />
-          </button>
-          <a className="fh-account" href={urls.account}>Кабинет</a>
-          <button type="button" className="fh-circle-button fh-menu-button" ref={menuButton} aria-label="Меню"
-            aria-controls="fh-mobile-nav" aria-expanded={openPanel === 'menu'}
-            onClick={() => setOpenPanel(openPanel === 'menu' ? null : 'menu')}>
-            <span className="fh-menu-icon" aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-      <form className="fh-container fh-search" id="fh-search" action={urls.search} method="get"
-        role="search" hidden={openPanel !== 'search'}>
-        <label className="visually-hidden" htmlFor="fh-search-input">Поиск по сайту</label>
-        <input ref={searchInput} id="fh-search-input" name="q" type="search" placeholder="Поиск по сайту"
-          maxLength="200" required />
-        <button className="fh-account" type="submit">Найти</button>
-      </form>
-      <nav className="fh-container fh-mobile-nav" id="fh-mobile-nav" aria-label="Основная навигация"
-        hidden={openPanel !== 'menu'}>
-        <LinkList links={navigation.map(({ label, url }) => [label, url])} />
-      </nav>
-    </header>
-  );
-}
 
 function Hero({ urls, images, contact }) {
   return (
     <section className="fh-container fh-hero" aria-labelledby="fh-title">
       <div className="fh-hero-content">
-        <a className="fh-university" href={urls.university}>Факультет РГЭУ (РИНХ)<ExternalArrow /></a>
         <h1 id="fh-title">Компьютерные технологии и информационная безопасность</h1>
         <p>Программная инженерия, информационные системы, прикладная математика и защита данных.</p>
         <div className="fh-hero-actions">
@@ -222,6 +152,28 @@ function EventChecklist({ event }) {
   );
 }
 
+export function EventCards({ events }) {
+  return (
+    <ul className="fh-event-list">{events.map(event => (
+      <li key={event.id} className={event.openDay && !event.past ? 'fh-event--open-day' : undefined}>
+        <div className="fh-event-date">
+          <span>
+            <time dateTime={event.startDateTime}>{event.start}</time>
+            {event.end && <> – <time dateTime={event.endDateTime}>{event.end}</time></>}
+          </span>
+          {(event.checklist || event.past) && (
+            <div className="fh-event-tools">
+              {event.checklist && <EventChecklist event={event} />}
+              {event.past && <span className="fh-event-status">Прошло</span>}
+            </div>
+          )}
+        </div>
+        <a href={event.url}>{event.title}</a>
+      </li>
+    ))}</ul>
+  );
+}
+
 function Events({ events, urls }) {
   return (
     <section className="fh-container fh-events" id="events" aria-labelledby="fh-events-title">
@@ -229,88 +181,19 @@ function Events({ events, urls }) {
         <h2 id="fh-events-title">События факультета</h2>
         <a className="fh-text-link" href={urls.events}>Все события</a>
       </div>
-      {events.length ? (
-        <ul className="fh-event-list">{events.map(event => (
-          <li key={event.id} className={event.openDay && !event.past ? 'fh-event--open-day' : undefined}>
-            <div className="fh-event-date">
-              <span>
-                <time dateTime={event.startDateTime}>{event.start}</time>
-                {event.end && <> – <time dateTime={event.endDateTime}>{event.end}</time></>}
-              </span>
-              {(event.checklist || event.past) && (
-                <div className="fh-event-tools">
-                  {event.checklist && <EventChecklist event={event} />}
-                  {event.past && <span className="fh-event-status">Прошло</span>}
-                </div>
-              )}
-            </div>
-            <a href={event.url}>{event.title}</a>
-          </li>
-        ))}</ul>
-      ) : <p className="fh-lead">Пока нет опубликованных событий.</p>}
+      {events.length ? <EventCards events={events} /> : <p className="fh-lead">Пока нет опубликованных событий.</p>}
     </section>
   );
 }
 
-function Footer({ urls, images, contact, year }) {
-  const groups = [
-    ['Факультет', [['История', urls.history], ['Кафедры', urls.departments], ['Преподаватели', urls.teachers], ['Достижения', urls.achievements], ['Наука', urls.science]]],
-    ['Учёба', [['Направления подготовки', urls.directions], ['Абитуриентам', urls.admissions], ['Студентам', urls.students], ['Документы', urls['student-documents']]]],
-    ['Деканат', [[contact.phone, contact.phoneLink], [contact.email, `mailto:${contact.email}`], ['Обратная связь', `${urls.contacts}#feedback`]]],
-  ];
-
-  return (
-    <footer className="fh-footer" id="contacts">
-      <div className="fh-container">
-        <div className="fh-footer-grid">
-          <div className="fh-footer-brand">
-            <Brand urls={urls} images={images} />
-            <address>{contact.address}</address>
-            <a className="fh-footer-social" href={urls.community}>Факультет ВКонтакте<ExternalArrow /></a>
-          </div>
-          {groups.map(([title, links]) => (
-            <div className="fh-footer-group" key={title}><h2>{title}</h2><LinkList links={links} /></div>
-          ))}
-        </div>
-        <div className="fh-footer-bottom">
-          <span>© {year} КТиИБ РГЭУ (РИНХ)</span>
-          <a href={urls.university}>Сайт университета<ExternalArrow /></a>
-        </div>
-      </div>
-    </footer>
-  );
-}
-
-function FacultyHome({ data }) {
-  useLayoutEffect(() => {
-    const fallbackAnchors = document.querySelectorAll('.faculty-home-fallback #news, .site-footer#contacts');
-    const fallbackIds = Array.from(fallbackAnchors, anchor => anchor.id);
-    fallbackAnchors.forEach(anchor => anchor.removeAttribute('id'));
-    document.body.classList.add('fh-ready');
-    const alignAnchor = requestAnimationFrame(() => {
-      if (['#news', '#contacts', '#history', '#events', '#services'].includes(window.location.hash)) {
-        document.getElementById(window.location.hash.slice(1)).scrollIntoView();
-      }
-    });
-    return () => {
-      cancelAnimationFrame(alignAnchor);
-      document.body.classList.remove('fh-ready');
-      fallbackAnchors.forEach((anchor, index) => { anchor.id = fallbackIds[index]; });
-    };
-  }, []);
-
+export default function FacultyHome({ data }) {
   return (
     <div className="fh-page">
-      {createPortal(<Header {...data} />, document.getElementById('react-header'))}
       <Hero {...data} />
       <Services urls={data.urls} />
       <History urls={data.urls} />
       <FacultyNews {...data} />
       <Events {...data} />
-      {createPortal(<Footer {...data} />, document.getElementById('react-footer'))}
     </div>
   );
 }
-
-const data = JSON.parse(document.getElementById('faculty-home-data').textContent);
-createRoot(document.getElementById('react-home')).render(<FacultyHome data={data} />);

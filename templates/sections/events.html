@@ -1,16 +1,26 @@
 {% extends "section.html" %}
 
 {% block section_content %}
-  <section class="section-card" aria-labelledby="events-list-title">
-    <h2 id="events-list-title">Ближайшие события</h2>
-    {% include "includes/event_list.html" with entries=events only %}
-    <p><a class="section-link" href="{{ official_links.calendar }}">Официальный календарь РГЭУ</a></p>
-    <p><a class="section-link" href="{% url 'subscriptions' %}">Подписаться на события</a></p>
-  </section>
-  {% if recent_events %}
-    <section class="section-card">
-      <h2>Прошли за последнюю неделю</h2>
-      {% include "includes/event_list.html" with entries=recent_events only %}
+  {{ event_data|json_script:"faculty-event-data" }}
+  <div id="react-events"></div>
+  <div class="fh-events-fallback">
+    <section class="section-card" aria-labelledby="events-list-title">
+      <h2 id="events-list-title">Ближайшие события</h2>
+      {% include "includes/event_list.html" with entries=events only %}
+      <p><a class="section-link" href="{{ official_links.calendar }}">Официальный календарь РГЭУ</a></p>
+      <p><a class="section-link" href="{% url 'subscriptions' %}">Подписаться на события</a></p>
     </section>
-  {% endif %}
+    {% if past_events.object_list %}
+      <section class="section-card" id="past-events">
+        <h2>Прошедшие события</h2>
+        {% include "includes/event_list.html" with entries=past_events only %}
+        {% if event_previous or event_next %}
+          <nav aria-label="Страницы архива событий">
+            {% if event_previous %}<a class="pill" href="{{ event_previous }}" rel="prev">Назад</a>{% endif %}
+            {% if event_next %}<a class="pill" href="{{ event_next }}" rel="next">Далее</a>{% endif %}
+          </nav>
+        {% endif %}
+      </section>
+    {% endif %}
+  </div>
 {% endblock %}

@@ -14,7 +14,7 @@
 
 .fh-ready > :is(.site-header, .site-footer),
 .fh-ready .faculty-home-fallback { display: none; }
-.fh-ready #main-content { width: 100%; }
+.fh-home-ready #main-content { width: 100%; }
 
 .fh-container {
   width: min(1200px, calc(100% - clamp(32px, 8vw, 112px)));
@@ -51,7 +51,7 @@
 .fh-brand strong { font-size: 1.13rem; line-height: 1.15; }
 .fh-brand small { margin-top: 3px; font-size: .73rem; }
 :is(.fh-header, .fh-services, .fh-events, .fh-footer) ul { list-style: none; margin: 0; padding: 0; }
-.fh-desktop-nav ul { display: flex; align-items: center; gap: clamp(14px, 2.45vw, 34px); }
+.fh-desktop-nav > .fh-nav-links { display: flex; align-items: center; gap: clamp(14px, 2.45vw, 34px); }
 .fh-desktop-nav a { display: inline-block; margin-inline: -6px; padding: 12px 6px; border-radius: 8px; font-size: .875rem; font-weight: 580; }
 .fh-desktop-nav a:hover, .fh-mobile-nav a:hover { color: var(--fh-blue-deep); background: var(--fh-mist); }
 .fh-header-actions { display: flex; align-items: center; gap: 8px; }
@@ -125,20 +125,8 @@
     linear-gradient(157deg, var(--hero-deep) 10%, var(--hero-blue) 100%);
 }
 .fh-hero-content { align-self: center; padding-block: clamp(36px, 5vw, 74px); }
-.fh-university {
-  display: inline-flex;
-  gap: 6px;
-  border: 1px solid #a9def06b;
-  border-radius: 999px;
-  padding: 6px 11px;
-  color: var(--hero-ice);
-  font-size: .75rem;
-  font-weight: 620;
-}
-.fh-university:hover { background: #ffffff22; }
 .fh-hero h1 {
   max-width: 17ch;
-  margin-top: 22px;
   color: var(--hero-ink);
   font-size: clamp(1.8rem, 4.15vw, 3.75rem);
   line-height: 1.03;
@@ -198,21 +186,29 @@
   object-fit: contain;
   object-position: center bottom;
   align-self: end;
-  clip-path: polygon(
-    48% 6.8%, 51% 6.45%, 54% 6.95%, 57.6% 8.05%, 60.8% 9.8%, 63.6% 11.9%,
-    65% 14.2%, 65.65% 17.4%, 65.35% 22%, 66.3% 22.7%, 66.55% 24.9%,
-    65.65% 27.8%, 64.35% 29.8%, 62.3% 30.3%, 61.5% 34.55%, 62.6% 35.8%,
-    65.8% 37.6%, 69% 39.05%, 75.4% 40.55%, 82.4% 42.6%, 87.6% 44.3%,
-    89.2% 45.9%, 91% 50.55%, 92.4% 55.8%, 93.7% 61.15%, 93.95% 66.7%,
-    94.05% 71.8%, 94.7% 78%, 94.7% 84%, 94.1% 90.75%, 92.5% 96%, 91.7% 100%,
-    10.95% 100%, 10.25% 96.1%, 9.65% 92.5%, 9.85% 89.35%, 9.4% 86.4%,
-    9% 82%, 9.15% 80.4%, 10.1% 76.9%, 10% 75.25%, 10.4% 73.8%, 11.5% 70.7%,
-    11.7% 66.1%, 12.35% 61.6%, 13% 57.95%, 14.4% 54.45%, 15.55% 51.3%,
-    17.2% 48.5%, 18.5% 46.7%, 20.25% 45.3%, 23.8% 44.15%, 29.8% 42.6%,
-    34.4% 40.9%, 39.7% 39.1%, 41.55% 37.7%, 41.5% 35.05%, 40.15% 30.55%,
-    38.3% 31.05%, 37% 30.2%, 35.75% 28.7%, 34.75% 25.8%, 34.45% 23.85%,
-    35.15% 22.9%, 34.85% 20.4%, 34.6% 18.1%, 35% 15.55%, 36.35% 13.05%,
-    37.5% 11.2%, 39.4% 9.65%, 40.9% 8.55%, 43.1% 7.75%, 46% 7.2%
+  clip-path: polygon(evenodd,
+    51.43% 6.56%, 52.99% 7.11%, 54.47% 7.32%, 54.56% 7.67%, 56.68% 7.94%,
+    56.95% 8.36%, 58.52% 8.77%, 59.62% 9.60%, 61.28% 10.29%, 63.67% 12.15%,
+    65.24% 15.12%, 65.52% 18.44%, 64.96% 22.03%, 65.70% 22.24%, 66.07% 22.65%,
+    66.16% 24.52%, 65.06% 27.56%, 63.77% 29.77%, 63.03% 30.25%, 61.74% 30.39%,
+    61.37% 31.63%, 61.19% 34.39%, 63.86% 36.60%, 67.73% 39.02%, 87.34% 44.48%,
+    88.17% 44.89%, 89.18% 46.20%, 90.19% 49.24%, 90.47% 51.24%, 92.13% 54.83%,
+    92.59% 58.15%, 93.42% 60.98%, 93.78% 66.09%, 93.69% 71.82%, 94.43% 76.10%,
+    94.43% 83.29%, 78.40% 76.15%, 78.75% 77.05%, 78.90% 78.03%, 78.76% 79.40%,
+    78.93% 81.07%, 79.30% 82.26%, 80.23% 83.57%, 80.24% 84.05%, 79.72% 84.58%,
+    79.55% 85.32%, 79.31% 85.48%, 78.96% 84.62%, 78.43% 83.21%, 78.47% 81.74%,
+    78.32% 79.84%, 78.05% 78.17%, 78.04% 77.35%, 78.40% 76.15%, 94.43% 83.29%,
+    93.14% 92.68%, 91.30% 100%, 11.19% 100%, 10.64% 95.17%, 9.90% 92.75%,
+    10.17% 90.12%, 9.71% 84.67%, 9.99% 83.22%, 9.35% 81.70%, 9.35% 80.39%,
+    10.27% 78.73%, 10.27% 75.07%, 11.65% 71.13%, 12.11% 66.71%, 13.31% 61.26%,
+    15.52% 53.87%, 16.80% 50.83%, 17.45% 49.93%, 18.28% 47.51%, 19.29% 46.13%,
+    20.21% 45.44%, 30.99% 42.47%, 38.08% 39.99%, 40.56% 38.74%, 40.84% 38.33%,
+    41.48% 38.19%, 42.03% 36.46%, 41.02% 32.87%, 39.83% 31.08%, 38.08% 31.01%,
+    37.34% 30.52%, 35.22% 26.31%, 34.76% 23.76%, 35.13% 23.07%, 35.96% 22.79%,
+    34.94% 19.13%, 35.22% 14.78%, 35.77% 13.54%, 38.26% 11.40%, 37.98% 10.22%,
+    38.63% 9.88%, 41.39% 9.53%, 41.39% 9.32%, 40.84% 9.12%, 40.84% 8.91%,
+    41.57% 8.70%, 41.39% 8.15%, 44.52% 7.25%, 46.82% 7.18%, 47.56% 6.91%,
+    48.85% 6.84%, 48.99% 6.56%
   );
 }
 .fh-hero-photo figcaption {
@@ -224,10 +220,13 @@
   max-width: 100%;
   margin-inline: auto;
   padding: 10px 16px;
-  border: 1px solid #c4e6f652;
+  border: 1px solid #d9f2ff60;
   border-radius: 10px;
   color: var(--hero-ink);
-  background: #092f4af0;
+  background: linear-gradient(135deg, #c8ecff35, #7dbad222 55%, #15395236), #0c2f4b70;
+  box-shadow: inset 0 1px 0 #edfaff33, 0 5px 16px #061c3240;
+  backdrop-filter: blur(14px) saturate(1.2);
+  text-shadow: 0 1px 3px #091a30b3;
 }
 .fh-hero-photo figcaption a { font-size: clamp(.9rem, 1.45vw, 1.12rem); font-weight: 640; }
 .fh-hero-photo figcaption a:hover { color: var(--hero-ice); text-decoration: underline; }

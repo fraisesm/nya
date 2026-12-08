@@ -1,6 +1,9 @@
 {% extends "section.html" %}
 
 {% block section_content %}
+  {{ news_data|json_script:"faculty-news-data" }}
+  <div id="react-news"></div>
+  <div class="fh-news-fallback">
   <details class="section-card news-filters"{% if has_filters or filter_form.errors or filter_form.sort.value %} open{% endif %}>
     <summary>Поиск и фильтры новостей</summary>
     {% if filter_form.errors %}
@@ -51,4 +54,5 @@
   {% elif not filter_form.errors %}
     <p class="section-card section-empty">Новости пока не опубликованы</p>
   {% endif %}
+  </div>
 {% endblock %}

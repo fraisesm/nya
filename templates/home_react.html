@@ -1,24 +1,7 @@
 {% extends "home.html" %}
-{% load static %}
-
-{% block page_styles %}
-  {{ block.super }}
-  <link rel="stylesheet" href="{% static 'faculty/build/home.css' %}">
-  <script src="{% static 'faculty/build/home.js' %}" defer></script>
-{% endblock %}
-
-{% block site_header %}
-  <div id="react-header"></div>
-  {{ block.super }}
-{% endblock %}
 
 {% block content %}
   {{ home_data|json_script:"faculty-home-data" }}
   <div id="react-home"></div>
   <div class="faculty-home-fallback">{{ block.super }}</div>
-{% endblock %}
-
-{% block site_footer %}
-  <div id="react-footer"></div>
-  {{ block.super }}
 {% endblock %}

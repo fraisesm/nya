@@ -141,6 +141,25 @@ class FacultyPagesTests(TestCase):
         self.assertContains(self.client.get(path), f'href="{event.source_url}"')
         self.assertEqual(self.client.get(reverse('event_detail', args=(event.pk + 100,))).status_code, 404)
 
+    def test_event_archive_paginates_older_events_and_marks_them_as_past(self):
+        today = localdate()
+        events = FacultyEvent.objects.bulk_create([
+            FacultyEvent(
+                title=f'День открытых дверей {days}',
+                start=today - timedelta(days=days), end=today - timedelta(days=days),
+                source_url=f'https://example.com/archive/{days}/', is_open_day=True,
+            )
+            for days in range(10, 23)
+        ])
+        route = reverse('events')
+        first = self.client.get(route).context['event_data']
+        self.assertEqual([card['id'] for card in first['past']], [event.pk for event in events[:12]])
+        self.assertTrue(all(card['past'] and card['checklist'] is None for card in first['past']))
+        self.assertEqual(first['next'], f'{route}?page=2#past-events')
+        second = self.client.get(route, {'page': 2}).context['event_data']
+        self.assertEqual(second['past'][0]['url'], events[-1].get_absolute_url())
+        self.assertEqual(second['previous'], f'{route}#past-events')
+
     def test_quick_links_point_to_sections_with_working_resources(self):
         home = self.client.get(reverse('home'))
         for route, anchor in (
@@ -263,6 +282,12 @@ class NewsArchiveTests(TestCase):
         first_links.feed(first.content.decode())
         next_query = parse_qs(urlsplit(first_links.links['next']).query)
         self.assertEqual(next_query, {key: [value] for key, value in {**query, 'page': '2'}.items()})
+        archive = first.context['news_data']
+        self.assertEqual(parse_qs(urlsplit(archive['pagination']['next']).query), next_query)
+        all_categories = archive['categories'][0]['url']
+        self.assertEqual(parse_qs(urlsplit(all_categories).query), {
+            key: [value] for key, value in query.items() if key != 'category'
+        })
 
         second = self.client.get(route + first_links.links['next'])
         self.assertEqual(list(second.context['news_posts']), self.posts[12:])

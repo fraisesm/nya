@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django.contrib.messages.views import SuccessMessageMixin
+from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import JsonResponse, QueryDict
 from django.urls import reverse
@@ -8,10 +9,13 @@ from django.utils import timezone
 from django.views.generic import DetailView, FormView, ListView, TemplateView
 from django.views.decorators.http import require_POST
 
+from faculty.resources import OFFICIAL_LINKS
+
 from .assistant import answer_question
 from .forms import FeedbackForm, NewsFilterForm, ProgramFilterForm, SearchForm
-from .home import home_data
+from .home import event_details, home_data
 from .models import AdmissionPlan, Department, Document, FacultyEvent, NewsPost, Program
+from .news import archive_data, article_data
 from .search import filter_text
 
 
@@ -176,13 +180,30 @@ class EventsView(ListView):
         return FacultyEvent.objects.filter(end__gte=timezone.localdate())
 
     def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
         today = timezone.localdate()
-        return super().get_context_data(
-            recent_events=FacultyEvent.objects.filter(
-                end__gte=today - timedelta(days=6), end__lt=today,
-            ).order_by('-end'),
-            **kwargs,
+        archive = Paginator(FacultyEvent.objects.filter(end__lt=today).order_by('-end', '-start', '-pk'), 12)
+        page = archive.get_page(self.request.GET.get('page'))
+        route = reverse('events')
+
+        def page_url(number):
+            query = f'?page={number}' if number > 1 else ''
+            return f'{route}{query}#past-events'
+
+        context.update(
+            past_events=page,
+            event_previous=page_url(page.previous_page_number()) if page.has_previous() else '',
+            event_next=page_url(page.next_page_number()) if page.has_next() else '',
         )
+        context['event_data'] = {
+            'upcoming': [event_details(event, compact=False) for event in context['events']],
+            'past': [event_details(event, past=True, compact=False) for event in page],
+            'previous': context['event_previous'],
+            'next': context['event_next'],
+            'calendar': OFFICIAL_LINKS['calendar'],
+            'subscriptions': reverse('subscriptions'),
+        }
+        return context
 
 
 class EventDetailView(DetailView):
@@ -247,6 +268,7 @@ class NewsListView(ListView):
             context['page_numbers'] = context['paginator'].get_elided_page_range(
                 context['page_obj'].number, on_each_side=1, on_ends=1
             )
+        context['news_data'] = archive_data(context)
         return context
 
 
@@ -256,5 +278,7 @@ class NewsDetailView(DetailView):
     template_name = 'sections/news_detail.html'
 
     def get_context_data(self, **kwargs):
-        other_news = NewsPost.objects.published().exclude(pk=self.object.pk)[:4]
-        return super().get_context_data(other_news=other_news, **kwargs)
+        other_news = NewsPost.objects.published().exclude(pk=self.object.pk).select_related('category')[:4]
+        return super().get_context_data(
+            other_news=other_news, article_data=article_data(self.object, other_news), **kwargs,
+        )

@@ -1,4 +1,7 @@
 from django.conf import settings
+from django.templatetags.static import static
+from django.urls import reverse
+from django.utils import timezone
 
 from .resources import DEAN_DEPARTMENTS, DEAN_OFFICE, OFFICIAL_LINKS
 
@@ -87,18 +90,57 @@ def site_navigation(request):
     match = request.resolver_match
     current = match.url_name if match else None
     parent = SECTION_PARENTS.get(current)
+    navigation = [
+        {
+            'slug': slug, 'label': SECTION_LABELS[slug], 'children': children,
+            'current': 'page' if current == slug else 'true' if parent == slug else '',
+        }
+        for slug, children in NAVIGATION
+    ]
+    routes = (
+        'home', 'account', 'search', 'directions', 'about', 'admissions', 'students', 'news',
+        'contacts', 'history', 'events', 'departments', 'teachers', 'dean-office', 'science',
+        'achievements', 'admission-documents', 'student-documents',
+    )
+    urls = {name: reverse(name) for name in routes}
+    urls.update(
+        university=settings.UNIVERSITY_URL or 'https://rsue.ru/',
+        schedule=OFFICIAL_LINKS['schedule'],
+        community=OFFICIAL_LINKS['faculty_community'],
+    )
     return {
-        'site_navigation': [
-            {
-                'slug': slug,
-                'label': SECTION_LABELS[slug],
-                'children': children,
-                'current': 'page' if current == slug else 'true' if parent == slug else '',
-            }
-            for slug, children in NAVIGATION
-        ],
+        'site_navigation': navigation,
         'university_url': settings.UNIVERSITY_URL,
         'official_links': OFFICIAL_LINKS,
         'dean_office': DEAN_OFFICE,
         'dean_departments': DEAN_DEPARTMENTS,
+        'react_chrome': {
+            'route': current,
+            'urls': urls,
+            'query': request.GET.get('q', '')[:200] if current == 'search' else '',
+            'navigation': [
+                {
+                    'label': item['label'], 'url': urls[item['slug']], 'current': item['current'],
+                    'children': [
+                        {
+                            'label': label,
+                            'url': urls[slug] + (f'#{target}' if target else ''),
+                            'current': 'page' if current == slug and not target else '',
+                            'dialog': target == 'admission-faq',
+                        }
+                        for slug, target, label in item['children']
+                    ],
+                }
+                for item in navigation
+            ],
+            'images': {'logo': static('faculty/images/logo.webp')},
+            'contact': {
+                'deanName': DEAN_OFFICE['name'],
+                'phone': DEAN_OFFICE['phone'],
+                'phoneLink': f"tel:{DEAN_OFFICE['phone_link']}",
+                'email': DEAN_OFFICE['email'],
+                'address': DEAN_OFFICE['address'],
+            },
+            'year': timezone.localdate().year,
+        },
     }

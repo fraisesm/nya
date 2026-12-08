@@ -3,7 +3,9 @@
 {% block title %}{{ post.title }} — КТиИБ РГЭУ (РИНХ){% endblock %}
 
 {% block content %}
-  <article class="news-detail" aria-labelledby="article-title">
+  {{ article_data|json_script:"faculty-article-data" }}
+  <div id="react-article"></div>
+  <article class="news-detail fh-news-fallback" aria-labelledby="article-title">
     <header class="news-detail-header">
       {% include "includes/breadcrumbs.html" with parent_slug="news" parent_label="Новости" only %}
       <h1 id="article-title">{{ post.title }}</h1>

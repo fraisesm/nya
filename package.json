@@ -2,7 +2,7 @@
   "name": "faculty-site",
   "private": true,
   "scripts": {
-    "build": "esbuild frontend/home.jsx --bundle --minify --jsx=automatic --target=es2020 --outfile=static/faculty/build/home.js"
+    "build": "esbuild frontend/site.jsx --bundle --minify --jsx=automatic --target=es2020 --outfile=static/faculty/build/site.js"
   },
   "dependencies": {
     "react": "19.3.1",
