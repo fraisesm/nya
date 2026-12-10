@@ -1,17 +1,72 @@
-{% extends "account/base.html" %}
-{% block account_content %}
-  <div class="account-panel account-narrow">
-    <form method="post" class="account-form">
-      {% csrf_token %}
-      {{ form.as_div }}
-      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-      {% if request.resolver_match.url_name == 'account-login' %}
-        <button class="pill pill--primary" type="submit">Войти</button>
-        <a class="section-link" href="{% url 'account-register' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Создать аккаунт</a>
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ title }} — КТиИБ РГЭУ (РИНХ){% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{% static 'faculty/css/account.css' %}?v=3">{% endblock %}
+{% block content %}
+  <div class="auth-layout{% if registering %} auth-layout--register{% endif %}">
+    <aside class="auth-aside">
+      <a class="auth-brand" href="{% url 'home' %}">
+        <img src="{% static 'faculty/images/logo.webp' %}" width="46" height="38" alt="">
+        <span><strong>КТиИБ</strong><small>РГЭУ (РИНХ)</small></span>
+      </a>
+      <p>План поступления, подписки и события факультета.</p>
+    </aside>
+    <section class="auth-main" aria-labelledby="auth-title">
+      <h1 id="auth-title">{{ title }}</h1>
+      {% if reset_mode == 'sent' %}
+        <p>Если для этой почты есть активный аккаунт, на неё придёт ссылка для сброса пароля.</p>
+        <a class="pill pill--primary" href="{% url 'account-login' %}">Вернуться ко входу</a>
+      {% elif reset_mode == 'updated' %}
+        <a class="pill pill--primary" href="{% url 'account-login' %}">Войти с новым паролем</a>
+      {% elif reset_mode == 'set' and not validlink %}
+        <p>Ссылка устарела или уже использована.</p>
+        <a class="pill pill--primary" href="{% url 'password_reset' %}">Запросить новую ссылку</a>
       {% else %}
-        <button class="pill pill--primary" type="submit">Создать аккаунт</button>
-        <a class="section-link" href="{% url 'account-login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Уже есть аккаунт</a>
+        {% if reset_mode == 'request' %}<p>Введи почту, которую указал в профиле.</p>{% endif %}
+        <form method="post" class="account-form auth-form{% if registering %} auth-form--register{% endif %}">
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="auth-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+          {% for field in form %}
+            <div class="auth-field auth-field--{{ field.name }}">
+              <label for="{{ field.id_for_label }}">{{ field.label }}{% if registering and not field.field.required %} <span>необязательно</span>{% endif %}</label>
+              {% if field.field.widget.input_type == 'password' %}
+                <div class="auth-password-field">
+                  {{ field }}
+                  <span data-password-toggle="{{ field.name }}"></span>
+                </div>
+              {% else %}
+                {{ field }}
+              {% endif %}
+              {% if field.help_text %}
+                {% if 'password' in field.name %}
+                  {% if '1' in field.name %}
+                    <details class="helptext" id="{{ field.auto_id }}_helptext"><summary>Требования к паролю</summary>{{ field.help_text|safe }}</details>
+                  {% else %}
+                    <span class="visually-hidden" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</span>
+                  {% endif %}
+                {% else %}
+                  <div class="helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>
+                {% endif %}
+              {% endif %}
+              {{ field.errors }}
+            </div>
+          {% endfor %}
+          {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+          <div class="auth-controls">
+            <button class="pill pill--primary" type="submit">
+              {% if registering %}Создать аккаунт{% elif reset_mode == 'request' %}Получить ссылку{% elif reset_mode == 'set' %}Сохранить пароль{% else %}Войти{% endif %}
+            </button>
+          </div>
+        </form>
+        <div class="auth-links">
+          {% if registering or reset_mode %}
+            <a href="{% url 'account-login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">{% if registering %}Уже есть аккаунт? Войти{% else %}Вернуться ко входу{% endif %}</a>
+          {% else %}
+            <a href="{% url 'account-register' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Создать аккаунт</a>
+            <a href="{% url 'password_reset' %}">Забыл пароль</a>
+          {% endif %}
+        </div>
       {% endif %}
-    </form>
+    </section>
   </div>
 {% endblock %}

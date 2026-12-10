@@ -1,0 +1,17 @@
+{% extends "account/base.html" %}
+{% block account_content %}
+  <div class="account-panel account-narrow">
+    {% if finished %}
+      <a class="pill" href="{% url 'subscriptions' %}">К подпискам</a>
+    {% elif invalid %}
+      <p>В кабинете можно заново запросить письмо для подтверждения.</p>
+      <a class="pill" href="{% url 'subscriptions' %}#applicant-mail">К подпискам</a>
+    {% else %}
+      <p>{% if confirm %}Будем присылать новости о поступлении и днях открытых дверей.{% else %}Письма для абитуриентов перестанут приходить на этот адрес.{% endif %}</p>
+      <form method="post">
+        {% csrf_token %}
+        <button class="pill pill--primary" type="submit">{% if confirm %}Подтвердить подписку{% else %}Отписаться{% endif %}</button>
+      </form>
+    {% endif %}
+  </div>
+{% endblock %}

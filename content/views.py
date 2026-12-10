@@ -14,7 +14,7 @@ from faculty.resources import OFFICIAL_LINKS
 from .assistant import answer_question
 from .forms import FeedbackForm, NewsFilterForm, ProgramFilterForm, SearchForm
 from .home import event_details, home_data
-from .models import AdmissionPlan, Department, Document, FacultyEvent, NewsPost, Program
+from .models import AdmissionPlan, Department, Document, EventWatch, FacultyEvent, NewsPost, Program
 from .news import archive_data, article_data
 from .search import filter_text
 
@@ -55,7 +55,7 @@ class SectionView(TemplateView):
             context['topic_news'] = articles.filter(matches)[:3]
         if slug == 'science':
             today = timezone.localdate()
-            scientific_events = FacultyEvent.objects.filter(is_scientific=True)
+            scientific_events = FacultyEvent.objects.published().filter(is_scientific=True)
             context['science_events'] = scientific_events.filter(end__gte=today)[:6]
             context['recent_science_events'] = scientific_events.filter(
                 end__gte=today - timedelta(days=6), end__lt=today,
@@ -130,6 +130,7 @@ class SearchView(TemplateView):
                     'title',
                 ),
                 news=filter_text(NewsPost.objects.published(), query, 'title', 'summary', 'body'),
+                events=filter_text(FacultyEvent.objects.published(), query, 'title', 'description', 'location'),
             )
 
         return context
@@ -158,10 +159,11 @@ class HomeView(TemplateView):
     def get_context_data(self, **kwargs):
         latest_news = list(NewsPost.objects.published().select_related('category')[:NEWS_PAGE_SIZE])
         today = timezone.localdate()
-        upcoming_events = list(FacultyEvent.objects.filter(end__gte=today).order_by(
+        published_events = FacultyEvent.objects.published()
+        upcoming_events = list(published_events.filter(end__gte=today).order_by(
             '-is_open_day', 'end', 'start', 'pk',
         )[:3])
-        past_events = list(FacultyEvent.objects.filter(end__lt=today).order_by('-end', '-start', '-pk')[:3])
+        past_events = list(published_events.filter(end__lt=today).order_by('-end', '-start', '-pk')[:3])
         return super().get_context_data(
             latest_news=latest_news,
             upcoming_events=upcoming_events,
@@ -177,12 +179,12 @@ class EventsView(ListView):
     extra_context = {'section': {'slug': 'events', 'title': 'События'}}
 
     def get_queryset(self):
-        return FacultyEvent.objects.filter(end__gte=timezone.localdate())
+        return FacultyEvent.objects.published().filter(end__gte=timezone.localdate())
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         today = timezone.localdate()
-        archive = Paginator(FacultyEvent.objects.filter(end__lt=today).order_by('-end', '-start', '-pk'), 12)
+        archive = Paginator(FacultyEvent.objects.published().filter(end__lt=today).order_by('-end', '-start', '-pk'), 12)
         page = archive.get_page(self.request.GET.get('page'))
         route = reverse('events')
 
@@ -202,6 +204,7 @@ class EventsView(ListView):
             'next': context['event_next'],
             'calendar': OFFICIAL_LINKS['calendar'],
             'subscriptions': reverse('subscriptions'),
+            'watchedEvents': reverse('watched-events'),
         }
         return context
 
@@ -211,18 +214,26 @@ class EventDetailView(DetailView):
     context_object_name = 'event'
     template_name = 'sections/event_detail.html'
 
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if self.request.user.is_staff and self.request.user.has_perm('content.view_facultyevent'):
+            return queryset
+        return queryset.exclude(status=FacultyEvent.Status.DRAFT)
+
     def get_context_data(self, **kwargs):
         event = self.object
         source = event.official_source_url
         description = event.description
         if not description and source:
             description = NewsPost.objects.published().filter(source_url=source).values_list('body', flat=True).first()
+        user = self.request.user
         return super().get_context_data(
             section={'slug': 'event-detail', 'title': event.title, 'parent_slug': 'events', 'parent_label': 'События'},
             event_description=description,
             official_event_source=source,
             event_kind=event.event_kind,
             checklist=event.checklist,
+            watching=user.is_authenticated and EventWatch.objects.filter(event=event, user=user).exists(),
             **kwargs,
         )
 

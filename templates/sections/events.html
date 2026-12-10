@@ -9,6 +9,7 @@
       {% include "includes/event_list.html" with entries=events only %}
       <p><a class="section-link" href="{{ official_links.calendar }}">Официальный календарь РГЭУ</a></p>
       <p><a class="section-link" href="{% url 'subscriptions' %}">Подписаться на события</a></p>
+      <p><a class="section-link" href="{% url 'watched-events' %}">Мои события</a></p>
     </section>
     {% if past_events.object_list %}
       <section class="section-card" id="past-events">

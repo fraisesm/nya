@@ -8,7 +8,8 @@ from django.utils import timezone
 from django.utils.html import strip_tags
 from django.utils.text import Truncator
 
-from content.models import FacultyEvent, NewsPost
+from content.event_import import update_imported_event
+from content.models import NewsPost
 
 from .import_faculty_news import ARTICLE, MONTHS, RSUE, fetch
 
@@ -121,9 +122,8 @@ class Command(BaseCommand):
             published = timezone.localdate(post.published_at)
             event_date = parse_report_date(post.title, post.body, published)
             if event_date and cutoff <= event_date <= min(published, today):
-                FacultyEvent.objects.update_or_create(source_url=post.source_url, defaults={
-                    'title': post.title, 'start': event_date, 'end': event_date, 'is_scientific': True,
-                })
+                update_imported_event(post.source_url, title=post.title, start=event_date, end=event_date,
+                                      is_scientific=True, description=post.body)
                 reports += 1
         self.stdout.write(f'Обновлено прошедших научных событий из новостей: {reports}')
         try:
@@ -141,29 +141,41 @@ class Command(BaseCommand):
             values = DATE_NUMBER.findall(dates)
             if not values:
                 continue
-            days = [datetime.strptime(value, '%d.%m.%Y').date() for value in values]
+            try:
+                days = sorted(datetime.strptime(value, '%d.%m.%Y').date() for value in values)
+            except ValueError:
+                continue
             url = urljoin(RSUE, link[1])
             is_open_day = bool(OPEN_DAY.search(title))
+            if not is_open_day and (len(days) != 2 or not EVENT.search(title) or days[-1] < cutoff):
+                continue
             time = ''
+            detail = ''
+            try:
+                detail = fetch(url).decode('utf-8-sig')
+            except (OSError, ValueError) as error:
+                unavailable.append(f'{url}: {error}')
             if is_open_day:
-                try:
-                    parsed = parse_open_day(fetch(url).decode('utf-8-sig'), days[0])
-                except (OSError, ValueError) as error:
-                    unavailable.append(f'{url}: {error}')
+                if not detail:
                     continue
+                parsed = parse_open_day(detail, days[0])
                 if not parsed:
                     self.stderr.write(f'Дата дня открытых дверей не найдена: {url}')
                     continue
                 day, time = parsed
                 days = [day]
-            elif len(days) != 2 or not EVENT.search(title):
-                continue
             if days[-1] < cutoff:
                 continue
-            FacultyEvent.objects.update_or_create(source_url=url, defaults={
+            fields = {
                 'title': Truncator(title).chars(240), 'start': days[0], 'end': days[-1],
                 'time': time, 'is_open_day': is_open_day, 'is_scientific': bool(SCIENCE_KIND.search(title)),
-            })
+            }
+            if match := DETAIL.search(detail):
+                paragraphs = re.split(r'</p>|(?:<br\s*/?>\s*){2,}', match[2], flags=re.I)
+                description = '\n\n'.join(filter(None, map(plain, paragraphs)))
+                if description:
+                    fields['description'] = description
+            update_imported_event(url, **fields)
             updated += 1
         self.stdout.write(f'Обновлено общих анонсов: {updated}')
         try:
@@ -171,9 +183,8 @@ class Command(BaseCommand):
             scientific = 0
             for title, start, end, source in parse_science_events(science_page):
                 if end >= cutoff:
-                    FacultyEvent.objects.update_or_create(source_url=source, defaults={
-                        'title': Truncator(title).chars(240), 'start': start, 'end': end, 'is_scientific': True,
-                    })
+                    update_imported_event(source, title=Truncator(title).chars(240), start=start, end=end,
+                                          is_scientific=True)
                     scientific += 1
             self.stdout.write(f'Обновлено научных мероприятий: {scientific}')
         except (OSError, ValueError) as error:

@@ -9,6 +9,24 @@
         <button class="pill pill--primary" type="submit">Сохранить подписки</button>
       </form>
     </section>
+    <section class="account-panel" id="applicant-mail">
+      <h2>Письма абитуриентам</h2>
+      <p>Дни открытых дверей, сроки приёма и объявления о поступлении.</p>
+      {% if profile.role == 'applicant' %}
+        <form method="post" action="{% url 'applicant-mail-preferences' %}">
+          {% csrf_token %}
+          {% if profile.newsletter_confirmed_at %}
+            <p class="account-meta">Подписка подтверждена для {{ profile.email }}.</p>
+            <button type="submit" class="pill" name="action" value="unsubscribe">Отписаться</button>
+          {% else %}
+            <p class="account-meta">{% if profile.newsletter_requested_at %}Подпишись по ссылке из письма или запроси его повторно.{% else %}Для подписки нужно подтвердить адрес {{ profile.email }}.{% endif %}</p>
+            <button type="submit" class="pill pill--primary" name="action" value="subscribe">{% if profile.newsletter_requested_at %}Запросить новое письмо{% else %}Подписаться на письма{% endif %}</button>
+          {% endif %}
+        </form>
+      {% else %}
+        <a href="{% url 'account-profile' %}" class="pill">Указать в профиле «Абитуриент»</a>
+      {% endif %}
+    </section>
     <section class="account-panel">
       <h2>Лента обновлений</h2>
       <ul class="account-list">

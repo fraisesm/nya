@@ -249,7 +249,7 @@ def office_reply(topic, tokens, *, refer=False):
 
 def event_reply(topic):
     options = {'open-day': {'is_open_day': True}, 'science-events': {'is_scientific': True}}
-    events = list(FacultyEvent.objects.filter(end__gte=timezone.localdate(), **options.get(topic, {}))[:2])
+    events = list(FacultyEvent.objects.published().filter(end__gte=timezone.localdate(), **options.get(topic, {}))[:2])
     info = TOPICS[topic]
     calendar = local_link(info.route, info.label, info.target)
     if not events:

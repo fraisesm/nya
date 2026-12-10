@@ -8,6 +8,7 @@ export function EventArchive({ data }) {
         {data.upcoming.length ? <EventCards events={data.upcoming} /> : <p className="fh-lead">Пока нет анонсов с подтверждённой датой.</p>}
         <div className="fn-article-actions">
           <a className="fn-button" href={data.subscriptions}>Подписаться на события</a>
+          <a className="fn-reset" href={data.watchedEvents}>Мои события</a>
           <a className="fn-reset" href={data.calendar}>Календарь РГЭУ <span aria-hidden="true">↗</span></a>
         </div>
       </section>

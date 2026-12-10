@@ -1,0 +1,17 @@
+{% extends "account/base.html" %}
+{% block account_content %}
+  <section class="account-panel account-narrow quiz-intro">
+    {% if config.is_enabled %}
+      <p>{{ config.intro }}</p>
+      <p class="account-meta">Это развлекательный тест о направлениях факультета.</p>
+      <form method="post">
+        {% csrf_token %}<button class="pill pill--primary" type="submit">{% if last %}Начать новый тест{% else %}Начать тест{% endif %}</button>
+      </form>
+    {% else %}
+      <p>Тест появится, когда редакция подготовит вопросы.</p>
+    {% endif %}
+    {% if last %}
+      <a class="pill" href="{% url 'faculty-quiz-attempt' last.pk %}">{% if last.completed_at %}Последний результат{% else %}Продолжить тест{% endif %}</a>
+    {% endif %}
+  </section>
+{% endblock %}

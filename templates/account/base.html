@@ -1,14 +1,16 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}{{ title }} — КТиИБ РГЭУ (РИНХ){% endblock %}
-{% block page_styles %}<link rel="stylesheet" href="{% static 'faculty/css/account.css' %}?v=2">{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{% static 'faculty/css/account.css' %}?v=3">{% endblock %}
 {% block content %}
   <div class="account-page">
     {% if request.user.is_authenticated and request.resolver_match.url_name != 'faculty-projects' %}
       <nav class="account-nav" aria-label="Личный кабинет">
         <a href="{% url 'account' %}"{% if request.resolver_match.url_name == 'account' %} aria-current="page"{% endif %}>Обзор</a>
+        <a href="{% url 'account-profile' %}"{% if request.resolver_match.url_name == 'account-profile' %} aria-current="page"{% endif %}>Профиль</a>
         <a href="{% url 'faculty-projects' %}">Доска проектов</a>
         <a href="{% url 'subscriptions' %}"{% if request.resolver_match.url_name == 'subscriptions' %} aria-current="page"{% endif %}>Подписки</a>
+        <a href="{% url 'watched-events' %}"{% if request.resolver_match.url_name == 'watched-events' %} aria-current="page"{% endif %}>Мои события</a>
         <a href="{% url 'admission-plan' %}"{% if request.resolver_match.url_name == 'admission-plan' %} aria-current="page"{% endif %}>План поступления</a>
         <a href="{% url 'suggestions' %}"{% if request.resolver_match.url_name == 'suggestions' %} aria-current="page"{% endif %}>Предложения</a>
       </nav>

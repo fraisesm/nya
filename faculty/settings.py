@@ -60,6 +60,17 @@ ROOT_URLCONF = 'faculty.urls'
 LOGIN_URL = 'account-login'
 LOGIN_REDIRECT_URL = 'account'
 
+FACULTY_PUBLIC_URL = environ.get('FACULTY_PUBLIC_URL', 'http://127.0.0.1:8000')
+EMAIL_BACKEND = environ.get('DJANGO_EMAIL_BACKEND', 'django.core.mail.backends.filebased.EmailBackend')
+EMAIL_FILE_PATH = BASE_DIR / '.venv' / 'email-outbox'
+EMAIL_HOST = environ.get('DJANGO_EMAIL_HOST', 'localhost')
+EMAIL_PORT = int(environ.get('DJANGO_EMAIL_PORT', '587'))
+EMAIL_HOST_USER = environ.get('DJANGO_EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = environ.get('DJANGO_EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_TLS = environ.get('DJANGO_EMAIL_USE_TLS', '1') == '1'
+EMAIL_TIMEOUT = 15
+DEFAULT_FROM_EMAIL = environ.get('DJANGO_DEFAULT_FROM_EMAIL', 'faculty@localhost')
+
 UNIVERSITY_URL = environ.get('UNIVERSITY_URL', '').strip()
 
 TEMPLATES = [

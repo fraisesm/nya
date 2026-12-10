@@ -22,7 +22,7 @@ def record_update(topic, obj, relation, using, *details):
 
 @receiver(post_save, sender=FacultyEvent)
 def publish_event_update(sender, instance, using, raw, **kwargs):
-    if raw or instance.end < timezone.localdate():
+    if raw or instance.status != FacultyEvent.Status.PUBLISHED or instance.end < timezone.localdate():
         return
     details = (instance.title, instance.start, instance.end, instance.time)
     if instance.is_open_day:
@@ -51,8 +51,8 @@ def subscription_feed(subscriptions):
     updates = FacultyUpdate.objects.filter(matches).filter(
         Q(news__status=NewsPost.Status.PUBLISHED)
         | Q(document__is_published=True)
-        | Q(topic=UpdateTopic.OPEN_DAYS, event__is_open_day=True, event__end__gte=today)
-        | Q(topic=UpdateTopic.SCIENCE, event__is_scientific=True, event__end__gte=today)
+        | Q(topic=UpdateTopic.OPEN_DAYS, event__is_open_day=True, event__end__gte=today, event__status=FacultyEvent.Status.PUBLISHED)
+        | Q(topic=UpdateTopic.SCIENCE, event__is_scientific=True, event__end__gte=today, event__status=FacultyEvent.Status.PUBLISHED)
     ).select_related('event', 'document', 'news')
     for update in updates[:30]:
         if update.event:

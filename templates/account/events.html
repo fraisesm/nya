@@ -1,0 +1,29 @@
+{% extends "account/base.html" %}
+{% block account_content %}
+  <div class="account-panel">
+    {% if events_page.object_list %}
+      <ul class="account-list tracked-events">
+        {% for event in events_page %}
+          <li>
+            <div>
+              <p class="account-meta"><time datetime="{{ event.start|date:'Y-m-d' }}">{{ event.start|date:'j E Y' }}</time>
+                · {% if event.status == 'cancelled' %}Отменено{% elif event.is_past %}Прошло{% else %}Предстоит{% endif %}
+              </p>
+              <a class="section-link" href="{{ event.get_absolute_url }}">{{ event.title }}</a>
+              {% if event.location %}<p>{{ event.location }}</p>{% endif %}
+            </div>
+            <form method="post" action="{% url 'watch-event' event.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="return_to" value="watched">
+              <button type="submit" class="pill" name="action" value="unfollow">Убрать из списка</button>
+            </form>
+          </li>
+        {% endfor %}
+      </ul>
+      {% include "account/paging.html" with page=events_page param="page" only %}
+    {% else %}
+      <p>Нажми «Отслеживать» на странице события, чтобы сохранить его здесь.</p>
+    {% endif %}
+    <a class="pill pill--primary" href="{% url 'events' %}">Открыть афишу</a>
+  </div>
+{% endblock %}

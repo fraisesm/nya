@@ -1,0 +1,33 @@
+{% extends "account/base.html" %}
+{% block account_content %}
+  {% if attempt.completed_at %}
+    <section class="account-panel account-narrow quiz-result">
+      <h2>{{ attempt.result.title }}</h2>
+      <p>{{ attempt.result.description }}</p>
+      <div class="quiz-actions">
+        <a class="pill pill--primary" href="{% url 'directions' %}">Посмотреть направления</a>
+        <form method="post" action="{% url 'faculty-quiz' %}">{% csrf_token %}<button class="pill" type="submit">Пройти ещё раз</button></form>
+      </div>
+    </section>
+  {% else %}
+    <form method="post" class="quiz-form">
+      {% csrf_token %}
+      {{ questions|json_script:"faculty-quiz-data" }}
+      <div id="react-quiz"></div>
+      <fieldset id="quiz-fallback" class="quiz-fields">
+        <legend class="visually-hidden">Вопросы теста</legend>
+        {% for question in questions %}
+          <fieldset class="quiz-question">
+            <legend>{{ forloop.counter }}. {{ question.text }}</legend>
+            <div class="quiz-choices">
+              {% for choice in question.choices %}
+                <label><input type="radio" name="question_{{ question.id }}" value="{{ choice.id }}" required{% if choice.checked %} checked{% endif %}><span>{{ choice.text }}</span></label>
+              {% endfor %}
+            </div>
+          </fieldset>
+        {% endfor %}
+      </fieldset>
+      <button class="pill pill--primary" type="submit">Узнать результат</button>
+    </form>
+  {% endif %}
+{% endblock %}

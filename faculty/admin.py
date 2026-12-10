@@ -9,6 +9,8 @@ CONTENT_SECTIONS = (
     ('Публикации', ('NewsPost', 'FacultyEvent', 'NewsCategory', 'FacultyProject')),
     ('Образование', ('Program', 'Department', 'Document')),
     ('Обратная связь', ('FeedbackMessage', 'SiteSuggestion')),
+    ('Рассылки', ('ApplicantCampaign',)),
+    ('Кто ты из КТиИБ?', ('QuizSettings', 'QuizDirection', 'QuizQuestion')),
 )
 
 
@@ -41,7 +43,8 @@ class FacultyAdminSite(AdminSite):
         counts = (
             (FeedbackMessage, 'Новые обращения', {'status': FeedbackMessage.Status.NEW}, {'status__exact': FeedbackMessage.Status.NEW}),
             (NewsPost, 'Черновики новостей', {'status': NewsPost.Status.DRAFT}, {'status__exact': NewsPost.Status.DRAFT}),
-            (FacultyEvent, 'Предстоящие события', {'end__gte': timezone.localdate()}, {'period': 'upcoming'}),
+            (FacultyEvent, 'Предстоящие события', {'end__gte': timezone.localdate(), 'status': FacultyEvent.Status.PUBLISHED},
+             {'period': 'upcoming', 'status__exact': FacultyEvent.Status.PUBLISHED}),
         )
         for model, label, filters, query in counts:
             entry = models.get(model.__name__)

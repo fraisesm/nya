@@ -77,6 +77,7 @@ def attendance_checklist(event):
     if event.is_past or kind not in CHECKLISTS:
         return None
     title = event.title.casefold()
-    online = 'очно' not in title and any(word in title for word in ('онлайн', 'вебинар', 'дистанционно'))
+    online = event.format == 'online' or (not event.format and 'очно' not in title and
+                                         any(word in title for word in ('онлайн', 'вебинар', 'дистанционно')))
     items = ONLINE_CHECKLISTS[kind] if online else CHECKLISTS[kind]
     return {'label': kind.label, 'items': items}

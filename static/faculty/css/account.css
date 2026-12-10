@@ -98,3 +98,108 @@
 .account-form input[type="checkbox"] { margin: 0 6px 0 0; accent-color: var(--accent); }
 .account-form [id*="topics"] label, .account-form [id*="completed"] label { display: inline-block; padding-block: 4px; }
 .account-form :is(button, a) { justify-self: start; }
+
+.auth-layout {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.65fr);
+  width: min(100%, 45rem);
+  margin: clamp(8px, 2.5vw, 32px) auto;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--white);
+}
+.auth-layout--register { width: min(100%, 51rem); grid-template-columns: minmax(0, .63fr) minmax(0, 1.8fr); }
+.auth-aside {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  padding: clamp(18px, 3vw, 30px);
+  background: linear-gradient(160deg, #102e42 8%, #16415ce8 50%, #1c6586e8), url('../images/faculty-visit.jpg') center / cover;
+  color: #fff;
+}
+.auth-brand { display: flex; align-items: center; gap: 8px; align-self: flex-start; }
+.auth-brand img { object-fit: contain; padding: 3px; border-radius: 6px; background: #f7fbfe; }
+.auth-brand :is(strong, small) { display: block; }
+.auth-brand strong { line-height: 1.15; }
+.auth-brand small { font-size: .73rem; white-space: nowrap; }
+.auth-aside p { color: #def1fa; font-size: .92rem; max-width: 20ch; }
+.auth-aside a:focus-visible { outline-color: #b6e4ff; }
+.auth-main { display: grid; align-content: start; gap: 14px; min-width: 0; padding: clamp(18px, 4vw, 32px); }
+.auth-main h1 { font-size: clamp(1.7rem, 3.8vw, 2.25rem); letter-spacing: -.04em; line-height: 1.12; }
+.auth-main > p { color: var(--muted); font-size: .91rem; }
+.auth-main > a { justify-self: start; }
+.auth-form { gap: 10px 12px; }
+.auth-form--register { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.auth-form :is(.auth-controls, .auth-errors) { grid-column: 1 / -1; }
+.auth-field { align-content: start; }
+.auth-field label { color: var(--ink); font-size: .85rem; font-weight: 640; }
+.auth-field label span { font-size: .71rem; font-weight: 400; color: var(--muted); }
+.auth-field :is(input, select) { height: 40px; padding: 6px 9px; border-radius: 8px; }
+.auth-form .helptext { font-size: .75rem; line-height: 1.34; }
+.auth-form .helptext summary { cursor: pointer; color: var(--accent); }
+.auth-form .helptext ul { padding-inline-start: 1.1em; margin-top: 5px; }
+.auth-form .auth-controls { display: flex; margin-top: 3px; }
+.auth-controls .pill { min-height: 40px; }
+.auth-password-field { position: relative; }
+.auth-password-field:has(.auth-password-toggle) input { padding-inline-end: 44px; }
+.auth-password-toggle {
+  display: grid;
+  position: absolute;
+  inset: 1px 1px 1px auto;
+  place-items: center;
+  width: 40px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+.auth-password-toggle:focus-visible { outline-offset: -2px; }
+.auth-links a {
+  border: 0;
+  border-radius: 6px;
+  padding: 5px 7px;
+  margin-inline: -7px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 620;
+  cursor: pointer;
+}
+.auth-password-toggle:hover, .auth-links a:hover { background: var(--pale); }
+.auth-links { display: flex; flex-wrap: wrap; gap: 5px 18px; border-top: 1px solid var(--line); padding-top: 8px; }
+.auth-form .errorlist { color: #8d2932; font-size: .8rem; padding-left: 1.1em; }
+.auth-errors { padding: 8px 12px; border-radius: 8px; background: #fbedee; }
+.auth-field [aria-invalid="true"] { border-color: #a74b51; }
+
+.tracked-events li, .quiz-actions { display: flex; flex-wrap: wrap; align-items: start; gap: 8px 14px; }
+.tracked-events li { justify-content: space-between; padding: 12px 0; }
+#applicant-mail form { display: grid; gap: 8px; justify-items: start; }
+.quiz-result, .quiz-intro { background: var(--pale); }
+.quiz-form { display: grid; justify-items: start; gap: 18px; max-width: 58rem; }
+.quiz-form #react-quiz { width: 100%; }
+.quiz-form #react-quiz:empty { display: none; }
+.quiz-fields { display: grid; gap: 12px; margin: 0; padding: 0; width: 100%; min-width: 0; border: 0; }
+.quiz-fields[hidden] { display: none; }
+.quiz-progress { display: grid; gap: 4px; color: var(--accent); font-size: .88rem; font-weight: 630; }
+.quiz-progress progress { width: 100%; height: 8px; accent-color: var(--accent); }
+.quiz-question { margin: 0; padding: 12px; min-width: 0; border: 1px solid var(--line); border-radius: 14px; }
+.quiz-question legend { max-width: 100%; padding-inline: 5px; font-size: 1.04rem; font-weight: 650; }
+.quiz-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.quiz-choices label { display: flex; align-items: start; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: .9rem; cursor: pointer; }
+.quiz-choices label:is(:hover, :has(:checked)) { background: var(--light-blue); }
+.quiz-choices input { flex: 0 0 auto; margin: .25em 0; accent-color: var(--accent); }
+
+@media (max-width: 560px) {
+  .auth-layout, .auth-layout--register { grid-template-columns: 1fr; }
+  .auth-aside { padding-block: 11px; }
+  .auth-aside p { display: none; }
+  .auth-field--email, .auth-field--username { grid-column: 1 / -1; }
+  .quiz-choices { grid-template-columns: 1fr; }
+}
+@media (max-width: 360px) {
+  .auth-form--register { grid-template-columns: 1fr; }
+}

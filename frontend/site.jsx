@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 
 import { Breadcrumbs, Footer, Header } from './chrome.jsx';
+import { PasswordToggle, QuizQuestions } from './account.jsx';
 import { EventArchive } from './events.jsx';
 import FacultyHome from './home.jsx';
 import { NewsArchive, NewsArticle } from './news.jsx';
@@ -60,4 +61,16 @@ function Site({ chrome }) {
 const chrome = json('faculty-site-data');
 if (chrome?.urls) {
   createRoot(document.getElementById('react-site')).render(<Site chrome={chrome} />);
+}
+
+for (const mount of document.querySelectorAll('[data-password-toggle]')) {
+  const field = mount.parentElement.querySelector('input[type="password"]');
+  if (field) createRoot(mount).render(<PasswordToggle field={field} />);
+}
+
+const quizMount = document.getElementById('react-quiz');
+if (quizMount) {
+  const questions = json('faculty-quiz-data');
+  const fallback = document.getElementById('quiz-fallback');
+  createRoot(quizMount).render(<QuizQuestions questions={questions} fallback={fallback} />);
 }

@@ -25,6 +25,7 @@ class AccountWorkflowsTests(TestCase):
     def test_registration_signs_in_and_rejects_external_redirects(self):
         response = self.client.post(reverse('account-register'), {
             'username': 'new-member', 'password1': 'Forest-Harbor_2880', 'password2': 'Forest-Harbor_2880',
+            'first_name': 'Алексей', 'last_name': 'Иванов', 'role': 'applicant', 'email': 'new-member@example.com',
             'next': 'https://example.com/',
         })
         self.assertRedirects(response, reverse('account'))

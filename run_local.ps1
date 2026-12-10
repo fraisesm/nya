@@ -18,16 +18,23 @@ try {
         WindowStyle = 'Hidden'
         PassThru = $true
     }
-    $eventWorker = Start-Process @workerOptions
+    $workers = @()
     try {
+        $workers += Start-Process @workerOptions
+        $workerOptions.ArgumentList = '-u', 'manage.py', 'send_applicant_campaigns', '--watch'
+        $workerOptions.RedirectStandardOutput = Join-Path $logs 'mail.stdout.log'
+        $workerOptions.RedirectStandardError = Join-Path $logs 'mail.stderr.log'
+        $workers += Start-Process @workerOptions
         & $python manage.py runserver $Bind
         exit $LASTEXITCODE
     } finally {
-        if (-not $eventWorker.HasExited) {
-            $eventWorker.Kill()
-            $eventWorker.WaitForExit()
+        foreach ($worker in $workers) {
+            if (-not $worker.HasExited) {
+                $worker.Kill()
+                $worker.WaitForExit()
+            }
+            $worker.Dispose()
         }
-        $eventWorker.Dispose()
     }
 } finally {
     Pop-Location

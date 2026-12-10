@@ -17,7 +17,7 @@
   {% if query %}
     <section aria-labelledby="search-results-title">
       <h2 class="search-results-title" id="search-results-title">Результаты поиска</h2>
-      {% if departments or programs or documents or news %}
+      {% if departments or programs or documents or news or events %}
         {% url 'about' as about_url %}
         {% url 'directions' as directions_url %}
         <ul class="section-grid section-grid--list search-results">
@@ -31,6 +31,12 @@
             <li class="section-card search-result">
               <span class="result-kind">Новость</span>
               <h3><a class="section-link" href="{% url 'news_detail' post.pk %}">{{ post.title }}</a></h3>
+            </li>
+          {% endfor %}
+          {% for event in events %}
+            <li class="section-card search-result">
+              <span class="result-kind">Событие · {{ event.start|date:'j E Y' }}</span>
+              <h3><a class="section-link" href="{{ event.get_absolute_url }}">{{ event.title }}</a></h3>
             </li>
           {% endfor %}
           {% for program in programs %}

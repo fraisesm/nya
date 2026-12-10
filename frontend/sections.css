@@ -154,8 +154,13 @@
 .fh-event-archive .fh-event-list > li > a:hover { color: var(--fh-blue); }
 .fh-event-archive .fn-pagination { justify-content: start; }
 .fh-events-fallback { display: grid; gap: 16px; }
+.event-detail-grid h3 { margin-top: 20px; font-size: 1.08rem; }
+.event-detail-notice { padding: 10px 16px; border-radius: 12px; background: #edf0f2; color: #43515a; font-weight: 650; }
+.event-detail-actions, .event-detail-actions form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.event-detail-grid .event-detail-actions { margin-top: 14px; }
 
 @media (min-width: 720px) {
+  .fh-ready .event-detail-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
   .fh-ready :is(.section-page--about, .section-page--admissions, .section-page--students) > .section-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: stretch;

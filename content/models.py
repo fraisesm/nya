@@ -1,9 +1,11 @@
+import re
 from html import unescape
 from urllib.parse import urlsplit
+from uuid import uuid4
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import FileExtensionValidator
+from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
@@ -125,7 +127,22 @@ class FeedbackMessage(models.Model):
         return self.subject
 
 
+class FacultyEventQuerySet(models.QuerySet):
+    def published(self):
+        return self.filter(status=FacultyEvent.Status.PUBLISHED)
+
+
 class FacultyEvent(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = 'draft', 'Черновик'
+        PUBLISHED = 'published', 'Опубликовано'
+        CANCELLED = 'cancelled', 'Отменено'
+
+    class Format(models.TextChoices):
+        IN_PERSON = 'in-person', 'Очно'
+        ONLINE = 'online', 'Онлайн'
+        HYBRID = 'hybrid', 'Гибридно'
+
     title = models.CharField('Название', max_length=240)
     description = models.TextField('Описание', blank=True)
     location = models.CharField('Место проведения', max_length=240, blank=True)
@@ -133,9 +150,23 @@ class FacultyEvent(models.Model):
     start = models.DateField('Дата начала')
     end = models.DateField('Дата окончания')
     time = models.CharField('Время', max_length=5, blank=True)
-    source_url = models.URLField('Анонс РГЭУ', unique=True)
+    source_url = models.URLField('Первоисточник', max_length=400, unique=True, null=True, blank=True)
     is_open_day = models.BooleanField('День открытых дверей', default=False)
     is_scientific = models.BooleanField('Научное мероприятие', default=False)
+    status = models.CharField('Статус', choices=Status.choices, max_length=12, default=Status.PUBLISHED)
+    format = models.CharField('Формат', choices=Format.choices, max_length=12, blank=True)
+    audience = models.CharField('Для кого', max_length=240, blank=True)
+    organizer = models.CharField('Организатор', max_length=240, blank=True)
+    contact_email = models.EmailField('Почта организатора', blank=True)
+    agenda = models.TextField('Программа мероприятия', blank=True)
+    registration_info = models.TextField('Условия участия и запись', blank=True)
+    registration_deadline = models.DateField('Запись до', null=True, blank=True)
+    import_snapshot = models.JSONField('Поля источника', default=dict, blank=True, editable=False)
+    imported_at = models.DateTimeField('Последняя загрузка', null=True, blank=True, editable=False)
+    protect_edits = models.BooleanField('Сохранить правки редактора при импорте', default=False)
+    updated_at = models.DateTimeField('Изменено', auto_now=True)
+
+    objects = FacultyEventQuerySet.as_manager()
 
     class Meta:
         ordering = ('end', 'start', 'pk')
@@ -152,7 +183,8 @@ class FacultyEvent(models.Model):
 
     @property
     def checklist(self):
-        return attendance_checklist(self)
+        if self.status == self.Status.PUBLISHED:
+            return attendance_checklist(self)
 
     @property
     def event_kind(self):
@@ -164,6 +196,8 @@ class FacultyEvent(models.Model):
 
     @property
     def official_source_url(self):
+        if not self.source_url:
+            return ''
         try:
             source = urlsplit(self.source_url)
         except ValueError:
@@ -174,6 +208,18 @@ class FacultyEvent(models.Model):
 
     def get_absolute_url(self):
         return reverse('event_detail', args=(self.pk,))
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if self.start and self.end and self.end < self.start:
+            errors['end'] = 'Окончание не может быть раньше начала.'
+        if self.registration_deadline and self.end and self.registration_deadline > self.end:
+            errors['registration_deadline'] = 'Дата записи не может быть позже окончания события.'
+        if self.time and not re.fullmatch(r'([01]\d|2[0-3]):[0-5]\d', self.time):
+            errors['time'] = 'Укажи время в формате ЧЧ:ММ, например 12:30.'
+        if errors:
+            raise ValidationError(errors)
 
     def __str__(self):
         return self.title
@@ -313,6 +359,133 @@ class Subscription(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=('user', 'topic'), name='unique_subscription_topic')]
+
+
+class AccountProfile(models.Model):
+    class Role(models.TextChoices):
+        APPLICANT = 'applicant', 'Абитуриент'
+        STUDENT = 'student', 'Студент'
+        OTHER = 'other', 'Другое'
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='faculty_profile')
+    patronymic = models.CharField('Отчество', max_length=150, blank=True)
+    email = models.EmailField('Электронная почта', unique=True)
+    role = models.CharField('Кто вы', choices=Role.choices, max_length=12, default=Role.OTHER)
+    newsletter_key = models.UUIDField(default=uuid4, editable=False)
+    newsletter_requested_at = models.DateTimeField(null=True, blank=True, editable=False)
+    newsletter_confirmed_at = models.DateTimeField(null=True, blank=True, editable=False)
+
+    @property
+    def full_name(self):
+        return ' '.join(filter(None, (self.user.last_name, self.user.first_name, self.patronymic)))
+
+
+class EventWatch(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='watched_events')
+    event = models.ForeignKey(FacultyEvent, on_delete=models.CASCADE, related_name='watchers')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=('user', 'event'), name='unique_event_watch')]
+
+
+class ApplicantCampaign(models.Model):
+    subject = models.CharField('Тема письма', max_length=160)
+    body = models.TextField('Текст письма', max_length=10000)
+    created_at = models.DateTimeField('Создана', auto_now_add=True)
+    queued_at = models.DateTimeField('Поставлена в очередь', null=True, blank=True, editable=False)
+
+    class Meta:
+        verbose_name = 'Рассылка абитуриентам'
+        verbose_name_plural = 'Рассылки абитуриентам'
+        ordering = ('-created_at',)
+
+    def __str__(self):
+        return self.subject
+
+
+class CampaignDelivery(models.Model):
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'В очереди'
+        SENDING = 'sending', 'Отправляется'
+        SENT = 'sent', 'Отправлено'
+        FAILED = 'failed', 'Ошибка'
+        SKIPPED = 'skipped', 'Пропущено'
+
+    campaign = models.ForeignKey(ApplicantCampaign, on_delete=models.CASCADE, related_name='deliveries')
+    profile = models.ForeignKey(AccountProfile, on_delete=models.CASCADE)
+    email = models.EmailField()
+    subscription_key = models.UUIDField()
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.PENDING)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=('campaign', 'profile'), name='unique_campaign_recipient')]
+        indexes = [models.Index(fields=('status', 'id'))]
+
+
+class QuizSettings(models.Model):
+    title = models.CharField('Название теста', max_length=150, default='Кто ты из КТиИБ?')
+    intro = models.TextField('Описание теста', max_length=500, default='Ответь на несколько вопросов о студенческой жизни и узнай своё направление.')
+    optional_count = models.PositiveSmallIntegerField('Случайных вопросов', default=5,
+                                                      validators=[MinValueValidator(1), MaxValueValidator(15)])
+    is_enabled = models.BooleanField('Тест доступен', default=True)
+
+    class Meta:
+        verbose_name = 'Настройки теста'
+        verbose_name_plural = 'Настройки теста'
+
+    def __str__(self):
+        return self.title
+
+
+class QuizDirection(models.Model):
+    code = models.SlugField('Код', max_length=16, unique=True)
+    title = models.CharField('Название', max_length=150)
+    description = models.TextField('Текст результата', max_length=1500)
+    is_active = models.BooleanField('Включено', default=True)
+
+    class Meta:
+        verbose_name = 'Результат теста'
+        verbose_name_plural = 'Результаты теста'
+        ordering = ('code',)
+
+    def __str__(self):
+        return self.title
+
+
+class QuizQuestion(models.Model):
+    text = models.CharField('Вопрос', max_length=350)
+    required_for = models.ForeignKey(
+        QuizDirection, verbose_name='Обязательный блок', on_delete=models.PROTECT, null=True, blank=True,
+        related_name='required_questions', help_text='Один случайный вопрос из каждого заполненного блока попадёт в тест.',
+    )
+    is_active = models.BooleanField('Включён', default=True)
+
+    class Meta:
+        verbose_name = 'Вопрос теста'
+        verbose_name_plural = 'Вопросы теста'
+
+    def __str__(self):
+        return self.text
+
+
+class QuizChoice(models.Model):
+    question = models.ForeignKey(QuizQuestion, on_delete=models.CASCADE, related_name='choices')
+    text = models.CharField('Вариант ответа', max_length=250)
+    direction = models.ForeignKey(QuizDirection, verbose_name='Баллы в пользу', on_delete=models.PROTECT)
+    points = models.PositiveSmallIntegerField('Баллы', default=1, validators=[MinValueValidator(1), MaxValueValidator(10)])
+
+
+class QuizAttempt(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='quiz_attempts')
+    questions = models.JSONField()
+    result = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ('-pk',)
 
 
 class FacultyUpdate(models.Model):

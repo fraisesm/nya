@@ -1,39 +1,70 @@
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.forms import UserCreationForm
 from django.core.paginator import Paginator
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
 from .account_forms import (
-    ApplicationForm, ApplicationReplyForm, PlanForm, ProjectForm, SubscriptionsForm, SuggestionForm,
+    ApplicationForm, ApplicationReplyForm, PlanForm, ProfileForm, ProjectForm, RegistrationForm, SubscriptionsForm,
+    SuggestionForm,
 )
-from .models import AdmissionPlan, FacultyProject, Program, ProjectApplication, SiteSuggestion, Subscription
+from .models import AccountProfile, AdmissionPlan, FacultyProject, Program, ProjectApplication, SiteSuggestion, Subscription
 from .updates import subscription_feed
 
 
+@require_http_methods(['GET', 'POST'])
 def register(request):
     if request.user.is_authenticated:
         return redirect('account')
     next_url = request.POST.get('next', request.GET.get('next', ''))
     if not url_has_allowed_host_and_scheme(next_url, {request.get_host()}, require_https=request.is_secure()):
         next_url = ''
-    form = UserCreationForm(request.POST if request.method == 'POST' else None)
+    form = RegistrationForm(request.POST if request.method == 'POST' else None)
     if request.method == 'POST' and form.is_valid():
-        login(request, form.save())
-        return redirect(next_url or 'account')
-    return render(request, 'account/auth.html', {'form': form, 'title': 'Регистрация', 'next': next_url})
+        try:
+            user = form.save()
+        except IntegrityError:
+            form.add_error(None, 'Логин или почта уже заняты. Проверь данные и попробуй снова.')
+        else:
+            login(request, user)
+            return redirect(next_url or 'account')
+    return render(request, 'account/auth.html', {
+        'form': form, 'title': 'Регистрация', 'next': next_url, 'registering': True,
+    })
+
+
+@login_required
+@require_http_methods(['GET', 'POST'])
+def profile(request):
+    user = request.user
+    stored = AccountProfile.objects.filter(user=user).first()
+    initial = {
+        'first_name': user.first_name, 'last_name': user.last_name,
+        'email': stored.email if stored else user.email,
+        'patronymic': stored.patronymic if stored else '', 'role': stored.role if stored else '',
+    }
+    form = ProfileForm(request.POST if request.method == 'POST' else None, user=user, initial=initial)
+    if request.method == 'POST' and form.is_valid():
+        try:
+            form.save()
+        except IntegrityError:
+            form.add_error('email', 'Эта почта уже используется.')
+        else:
+            messages.success(request, 'Профиль сохранён.')
+            return redirect('account-profile')
+    return render(request, 'account/form.html', {'title': 'Профиль', 'form': form, 'submit': 'Сохранить профиль'})
 
 
 @login_required
 def account(request):
     return render(request, 'account/index.html', {
         'title': 'Личный кабинет',
+        'profile': AccountProfile.objects.filter(user=request.user).first(),
         'projects': request.user.faculty_projects.all()[:12],
         'applications': request.user.project_applications.select_related('project')[:12],
     })
@@ -156,6 +187,7 @@ def subscriptions(request):
         return redirect('subscriptions')
     return render(request, 'account/subscriptions.html', {
         'title': 'Подписки', 'form': form, 'updates': list(subscription_feed(subscriptions)),
+        'profile': AccountProfile.objects.filter(user=request.user).first(),
     })
 
 

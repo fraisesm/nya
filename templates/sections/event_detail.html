@@ -1,7 +1,10 @@
 {% extends "section.html" %}
 
 {% block section_content %}
-  <div class="section-grid">
+  {% for message in messages %}<p class="feedback-notice" role="status">{{ message }}</p>{% endfor %}
+  {% if event.status == 'cancelled' %}<p class="event-detail-notice" role="status">Мероприятие отменено</p>{% endif %}
+  {% if event.status == 'draft' %}<p class="event-detail-notice" role="status">Черновик доступен сотрудникам</p>{% endif %}
+  <div class="section-grid event-detail-grid">
     <section class="section-card" aria-labelledby="event-facts-title">
       <h2 id="event-facts-title">Дата и место</h2>
       <dl class="fact-list">
@@ -10,16 +13,43 @@
           <time datetime="{{ event.start|date:'Y-m-d' }}">{{ event.start|date:"j E Y" }}</time>
           {% if event.end != event.start %} – <time datetime="{{ event.end|date:'Y-m-d' }}">{{ event.end|date:"j E Y" }}</time>{% endif %}
         </dd>
-        {% if event.time %}<dt>Начало</dt><dd><time datetime="{{ event.time }}">{{ event.time }}</time></dd>{% endif %}
+        {% if event.time %}<dt>Начало по Москве</dt><dd><time datetime="{{ event.time }}">{{ event.time }}</time></dd>{% endif %}
         {% if event.location %}<dt>Место проведения</dt><dd>{{ event.location }}</dd>{% endif %}
+        {% if event.format %}<dt>Формат</dt><dd>{{ event.get_format_display }}</dd>{% endif %}
         <dt>Тип события</dt><dd>{{ event_kind.label }}</dd>
-        <dt>Статус</dt><dd>{% if event.is_past %}Прошло{% else %}Предстоит{% endif %}</dd>
+        {% if event.audience %}<dt>Для кого</dt><dd>{{ event.audience }}</dd>{% endif %}
+        {% if event.organizer %}<dt>Организатор</dt><dd>{{ event.organizer }}</dd>{% endif %}
+        {% if event.contact_email %}<dt>Контакт</dt><dd><a class="section-link" href="mailto:{{ event.contact_email }}">{{ event.contact_email }}</a></dd>{% endif %}
+        <dt>Статус</dt><dd>{% if event.status != 'published' %}{{ event.get_status_display }}{% elif event.is_past %}Прошло{% else %}Предстоит{% endif %}</dd>
       </dl>
+      {% if watching or event.status == 'published' and not event.is_past %}
+        <div class="event-detail-actions">
+          {% if user.is_authenticated %}
+            <form method="post" action="{% url 'watch-event' event.pk %}">
+              {% csrf_token %}
+              {% if watching %}
+                <button class="pill" type="submit" name="action" value="unfollow">Не отслеживать</button>
+                <a class="section-link" href="{% url 'watched-events' %}">Мои события</a>
+              {% else %}
+                <button class="pill pill--primary" type="submit" name="action" value="follow">Отслеживать событие</button>
+              {% endif %}
+            </form>
+          {% else %}
+            <a class="pill pill--primary" href="{% url 'account-login' %}?next={{ request.path|urlencode }}">Войти для отслеживания</a>
+          {% endif %}
+        </div>
+      {% endif %}
     </section>
 
     <section class="section-card" aria-labelledby="event-about-title">
       <h2 id="event-about-title">О событии</h2>
       {% if event_description %}<div class="news-body">{{ event_description|linebreaks }}</div>{% endif %}
+      {% if event.agenda %}<h3>Программа</h3><div class="news-body">{{ event.agenda|linebreaks }}</div>{% endif %}
+      {% if event.registration_info or event.registration_deadline %}
+        <h3>Как участвовать</h3>
+        {% if event.registration_deadline %}<p>Запись до <time datetime="{{ event.registration_deadline|date:'Y-m-d' }}">{{ event.registration_deadline|date:'j E Y' }}</time></p>{% endif %}
+        {{ event.registration_info|linebreaks }}
+      {% endif %}
       {% if official_event_source %}
         <p><a class="section-link" href="{{ official_event_source }}">Публикация на сайте РГЭУ (РИНХ)</a></p>
       {% elif event_kind.value == 'open_day' %}
@@ -33,5 +63,10 @@
       {% endif %}
     </section>
   </div>
-  <p><a class="pill" href="{% url 'events' %}">Все события</a></p>
+  <p class="event-detail-actions">
+    <a class="pill" href="{% url 'events' %}">Все события</a>
+    {% if user.is_staff and perms.content.change_facultyevent %}
+      <a class="pill" href="{% url 'admin:content_facultyevent_change' event.pk %}">Редактировать событие</a>
+    {% endif %}
+  </p>
 {% endblock %}
