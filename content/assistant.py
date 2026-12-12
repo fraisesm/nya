@@ -10,7 +10,7 @@ from django.utils.formats import date_format
 
 from faculty.resources import ADMISSIONS_OFFICE, DEAN_DEPARTMENTS, DEAN_OFFICE, OFFICIAL_LINKS
 
-from .models import FacultyEvent, Program
+from .models import Document, FacultyEvent, Program
 
 
 @dataclass(frozen=True)
@@ -26,7 +26,7 @@ TOPICS = {
     'history': Topic('истори* 1962 хронологи* когда+основ* когда+появи*', 'История факультета началась в 1962 году с кафедры, которая занималась применением вычислительной техники в управлении. Ключевые этапы собраны в таймлайне.', 'history', 'Таймлайн факультета'),
     'teachers': Topic('преподавател* руководств* кто+декан декан+факультета заведующ*', f'Декан факультета — {DEAN_OFFICE["name"]}. Имена заведующих и их направления работы собраны в разделе преподавателей.', 'teachers', 'Преподаватели'),
     'departments': Topic('кафедр*', 'На странице кафедр есть описания направлений работы и имена заведующих. В каталоге программ можно посмотреть, какие направления ведёт каждая кафедра.', 'departments', 'Кафедры факультета'),
-    'open-day': Topic('открыт*+двер* дод', '', 'home', 'События на главной', 'faculty-events-title'),
+    'open-day': Topic('открыт*+двер* дод', '', 'events', 'Афиша факультета'),
     'science-events': Topic('конференци* семинар* научн*+мероприяти* кругл*+стол*', '', 'science', 'Научная афиша', 'science-events-title'),
     'events': Topic('событи* мероприяти* афиш*', '', 'events', 'Календарь событий'),
     'schedule': Topic('расписани* пары парой занятия+сегодня когда+пары во+сколько+пары', 'Открой расписание РГЭУ и выбери свою учебную группу. На странице расписания можно проверить время занятия и аудиторию.', 'students', 'Расписание занятий', 'student-schedule'),
@@ -77,6 +77,17 @@ STIRLITZ_JOKES = (
     'Штирлиц пришёл на пару на час раньше. Впервые провалиться на явке ему помогло вчерашнее расписание.',
 )
 JOKE_TOPICS = tuple(f'joke-{index}' for index in range(len(STIRLITZ_JOKES)))
+UNIVERSITY_FACTS = (
+    ('РГЭУ (РИНХ) ведёт историю с 1931 года, когда начал работу Ростовский финансово-экономический институт.',
+     'История университета', 'university_about'),
+    ('Главный корпус РГЭУ (РИНХ) находится в Ростове-на-Дону по адресу Большая Садовая, 69.',
+     'Основные сведения о РГЭУ', 'university_details'),
+    ('Библиотека финансово-экономического института открылась одновременно с началом занятий в 1931 году.',
+     'История библиотеки РГЭУ', 'library_history'),
+)
+FACT_TOPICS = tuple(f'fact-{index}' for index in range(len(UNIVERSITY_FACTS)))
+UNIVERSITY_QUESTIONS = 'университет* вуз* ринх ргэу институт*'
+FOOD_QUESTIONS = 'покуш* перекус* пообед* поест* столов* буфет* кафе питани*'
 CASUAL_REPLIES = (
     ('как+дела как+жизнь как+настроение', 'На связи. Могу помочь с вопросом про факультет или рассказать анекдот про Штирлица.'),
     ('ты+живой ты+живая ты+спишь ты+устаешь', 'Я работаю в чате факультета. На пары не хожу, поэтому расписание проверяю по сайту.'),
@@ -197,8 +208,40 @@ def phone_link(office):
     return {'label': office['phone'], 'href': f"tel:{office['phone_link']}"}
 
 
-def reply(text, *links, topic=''):
-    return {'answer': text, 'links': links, 'topic': topic}
+def official_link(label, resource):
+    return {'label': label, 'href': OFFICIAL_LINKS[resource]}
+
+
+OFFICIAL_SOURCES = {
+    'history': ('История факультета в документах РГЭУ', 'faculty_history'),
+    'teachers': ('Преподаватели на сайте РГЭУ', 'teachers'),
+    'schedule': ('Портал расписания РГЭУ', 'schedule'),
+    'certificates': ('Студенческий МФЦ РГЭУ', 'student_center'),
+    'admission': ('Приёмная комиссия РГЭУ', 'admissions'),
+    'admission-documents': ('Правила и документы приёма РГЭУ', 'admissions'),
+    'admissions-office': ('Приёмная комиссия РГЭУ', 'admissions'),
+    'student-documents': ('Документы для студентов на сайте РГЭУ', 'student_documents'),
+    'library': ('Электронная библиотека РГЭУ', 'library'),
+}
+
+
+def reply(text, *links, topic='', sources=None):
+    if sources is None:
+        sources = [link for link in links if link['href'].startswith(('/', 'https://'))]
+        if links and topic in OFFICIAL_SOURCES:
+            sources.append(official_link(*OFFICIAL_SOURCES[topic]))
+    sources = list({source['href']: source for source in sources}.values())
+    return {'answer': text, 'links': links, 'sources': sources, 'topic': topic}
+
+
+def document_reply(topic):
+    info = TOPICS[topic]
+    section = Document.Section.ADMISSIONS if topic == 'admission-documents' else Document.Section.STUDENTS
+    route = 'admission-documents' if section == Document.Section.ADMISSIONS else 'student-documents'
+    documents = Document.objects.filter(is_published=True, section=section)[:3]
+    listing = local_link(info.route, info.label, info.target)
+    sources = [local_link(route, document.title, f'document-{document.pk}') for document in documents]
+    return reply(info.text, listing, topic=topic, sources=[*sources, listing, official_link(*OFFICIAL_SOURCES[topic])])
 
 
 def office_reply(topic, tokens, *, refer=False):
@@ -223,42 +266,48 @@ def office_reply(topic, tokens, *, refer=False):
         office = DEAN_DEPARTMENTS[0]
     elif score(tokens, OFFICE_HOURS):
         text = '\n'.join(f"{office['title']}: {office['hours']}" for office in DEAN_DEPARTMENTS)
-        return reply(text, local_link('dean-office', 'График и контакты'), topic='dean')
+        details = local_link('dean-office', 'График и контакты')
+        sources = [{'label': office['title'] + ' на сайте РГЭУ', 'href': office['source']} for office in DEAN_DEPARTMENTS]
+        return reply(text, details, topic='dean', sources=[details, *sources])
     else:
         office, topic = DEAN_OFFICE, 'dean'
 
     phone = phone_link(office)
     email = {'label': 'Написать', 'href': f"mailto:{office['email']}"}
     details = local_link('dean-office', 'График и контакты', office.get('anchor', ''))
+    sources = [details]
+    if office.get('source'):
+        sources.append({'label': office['title'] + ' на сайте РГЭУ', 'href': office['source']})
     if not refer and 'hours' in office and score(tokens, OFFICE_HOURS):
         hours = office['hours']
         days = hours.split(', ')
         requested = [day for day in days if (day.startswith('сб ') and score(tokens, 'суббот*')
                      or day.startswith('вс ') and score(tokens, 'воскресень*'))]
-        return reply(f"{office['title']}: {', '.join(requested) or hours}", details, topic=topic)
+        return reply(f"{office['title']}: {', '.join(requested) or hours}", details, topic=topic, sources=sources)
     if not refer and score(tokens, 'телефон* позвон* звон*'):
-        return reply(f"{office.get('title', 'Приёмная декана')}: {office['phone']}.", phone, details, topic=topic)
+        return reply(f"{office.get('title', 'Приёмная декана')}: {office['phone']}.", phone, details, topic=topic, sources=sources)
     if not refer and score(tokens, 'почт* куда+напис* email'):
-        return reply(f"Электронная почта: {office['email']}.", email, details, topic=topic)
+        return reply(f"Электронная почта: {office['email']}.", email, details, topic=topic, sources=sources)
     text = ('Порядок зависит от твоей ситуации. Уточни его в деканате.' if refer else
             f"{office.get('title', 'Приёмная декана')}, кабинет {office['room']}. Телефон {office['phone']}. Почта {office['email']}.")
     if office.get('hours') and not refer:
         text += f" {office['hours']}"
-    return reply(text, phone, email, details, topic=topic)
+    return reply(text, phone, email, details, topic=topic, sources=sources)
 
 
-def event_reply(topic):
+def event_reply(topic, tokens):
     options = {'open-day': {'is_open_day': True}, 'science-events': {'is_scientific': True}}
     events = list(FacultyEvent.objects.published().filter(end__gte=timezone.localdate(), **options.get(topic, {}))[:2])
     info = TOPICS[topic]
     calendar = local_link(info.route, info.label, info.target)
+    university_calendar = official_link('Научные мероприятия РГЭУ', 'science_events') if topic == 'science-events' else official_link('Календарь РГЭУ', 'calendar')
     if not events:
         empty = {
             'open-day': 'В календаре пока нет ближайших дней открытых дверей с подтверждённой датой.',
             'science-events': 'Пока нет ближайших конференций и семинаров с подтверждённой датой.',
             'events': 'Пока нет ближайших событий с подтверждённой датой.',
         }
-        return reply(empty[topic], calendar, topic=topic)
+        return reply(empty[topic], calendar, topic=topic, sources=[calendar, university_calendar])
     lines = []
     for event in events:
         when = date_format(event.start, 'j E Y')
@@ -267,8 +316,15 @@ def event_reply(topic):
         if event.time:
             when += f' в {event.time}'
         lines.append(f'{when} — {event.title}')
+        if event.location:
+            lines.append(f'Место: {event.location}.')
+        if score(tokens, 'взять захватить что+нужн* чеклист чек+лист подготов*') and event.checklist:
+            lines.append('Что взять: ' + ', '.join(event.checklist['items']) + '.')
     details = {'label': 'Подробности ближайшего события', 'href': events[0].get_absolute_url()}
-    return reply('\n'.join(lines), calendar, details, topic=topic)
+    sources = [{'label': event.title, 'href': event.get_absolute_url()} for event in events]
+    sources.extend({'label': f'РГЭУ — {event.title}', 'href': event.official_source_url}
+                   for event in events if event.official_source_url)
+    return reply('\n'.join(lines), calendar, details, topic=topic, sources=sources)
 
 
 def program_reply(code, name, level):
@@ -291,7 +347,9 @@ def program_reply(code, name, level):
         text += '\nОстальные программы есть в каталоге.'
     links = [local_link('directions', f'Карточка программы {program.code}', f'program-{program.pk}')
              for program in programs[:2]]
-    return reply(text, *links, catalog, topic='programs')
+    sources = [local_link('directions', f'{program.code} · {program.title}', f'program-{program.pk}')
+               for program in programs[:6]]
+    return reply(text, *links, catalog, topic='programs', sources=sources)
 
 
 def profile_reply(tokens, context):
@@ -306,7 +364,7 @@ def profile_reply(tokens, context):
         context == 'profile' and score(tokens, 'модел* верси*')
     ):
         return reply(
-            'Я GigaChat, модель от Сбера. Здесь я помогаю студентам и абитуриентам факультета КТиИБ.',
+            'Я помощник факультета КТиИБ. Подбираю ответы по разделам сайта, опубликованным документам и афише.',
             topic='profile',
         )
     if score(tokens, CAPABILITY_QUESTIONS):
@@ -324,6 +382,12 @@ def joke_reply(context):
     return reply(STIRLITZ_JOKES[index], topic=JOKE_TOPICS[index])
 
 
+def fact_reply(context, prefix=''):
+    index = (FACT_TOPICS.index(context) + 1) % len(FACT_TOPICS) if context in FACT_TOPICS else 0
+    text, label, source = UNIVERSITY_FACTS[index]
+    return reply(f'{prefix}{text}', topic=FACT_TOPICS[index], sources=[official_link(label, source)])
+
+
 def answer_part(question, page, context):
     tokens = question_tokens(question)
     if not tokens:
@@ -337,6 +401,12 @@ def answer_part(question, page, context):
         return joke_reply(context)
     if profile := profile_reply(tokens, context):
         return profile
+    if score(tokens, FOOD_QUESTIONS):
+        return reply('В главном корпусе РГЭУ на Большой Садовой, 69/47 столовая находится на первом этаже, '
+                     'а буфет — на шестом. Адреса и графики столовых и буфетов есть на сайте университета.',
+                     sources=[official_link('Условия питания в РГЭУ', 'university_catering')])
+    if score(tokens, 'факт* интересное') or context in FACT_TOPICS and score(tokens, 'еще следующ* друг*'):
+        return fact_reply(context)
 
     topic = max(TOPICS, key=lambda key: score(tokens, TOPICS[key].triggers))
     weight = score(tokens, TOPICS[topic].triggers)
@@ -347,7 +417,7 @@ def answer_part(question, page, context):
     ))
 
     if topic in {'open-day', 'science-events', 'events'} and weight:
-        return event_reply(topic)
+        return event_reply(topic, tokens)
     if score(tokens, ADMISSION_COMPLEX) or (
         score(tokens, CONDITIONS) and (admission or (not student and (
             page in ADMISSION_PAGES or follow_up and context.startswith('admission')
@@ -398,15 +468,16 @@ def answer_part(question, page, context):
             if score(tokens, triggers):
                 return reply(text, topic=context)
     if follow_up and not weight:
-        if context in {'open-day', 'science-events', 'events'}:
-            return event_reply(context)
-        if context == 'certificates':
+        bare = set(tokens) <= {'а', 'и', 'где', 'когда', 'сколько', 'там', 'это', 'тогда', 'можно', 'ли', 'как', 'что'}
+        if context in {'open-day', 'science-events', 'events'} and (bare or score(tokens, 'взять захватить чеклист подготов*')):
+            return event_reply(context, tokens)
+        if context == 'certificates' and (bare or score(tokens, 'срок* заявк* статус* готов* справк* получить')):
             if score(tokens, 'сколько срок* когда') and not score(tokens, 'где'):
                 return reply('Срок зависит от вида справки. Проверь статус заявки в личном кабинете «Мой МФЦ».',
                              {'label': 'Мой МФЦ', 'href': 'https://mfc.rsue.ru/'}, topic=context)
             return reply('Заявку и её статус можно посмотреть в личном кабинете «Мой МФЦ».',
                          {'label': 'Мой МФЦ', 'href': 'https://mfc.rsue.ru/'}, topic=context)
-        if context == 'schedule':
+        if context == 'schedule' and (bare or score(tokens, 'групп* аудитор* пар*')):
             return reply('Выбери свою группу на портале расписания — там указаны время занятий и аудитории.',
                          {'label': 'Расписание РГЭУ', 'href': OFFICIAL_LINKS['schedule']}, topic=context)
     if weight:
@@ -414,15 +485,21 @@ def answer_part(question, page, context):
             return office_reply(topic, tokens)
         if admission and score(tokens, 'документ*'):
             topic = 'admission-documents'
+        if topic in {'admission-documents', 'student-documents'}:
+            return document_reply(topic)
         info = TOPICS[topic]
         return reply(info.text, local_link(info.route, info.label, info.target), topic=topic)
+    if score(tokens, UNIVERSITY_QUESTIONS):
+        facts = '\n'.join(row[0] for row in UNIVERSITY_FACTS[:2])
+        return reply(f'РГЭУ (РИНХ) — Ростовский государственный экономический университет.\n{facts}', topic='university',
+                     sources=[official_link(label, source) for _, label, source in UNIVERSITY_FACTS[:2]])
     if score(tokens, SPAM) or re.fullmatch(r'([а-яa-z])\1{3,}', ''.join(tokens)):
         return reply('Пожалуйста, не издевайся над помощником 🙂 Лучше спроси про учёбу, документы или поступление.', topic=context)
-    return reply('Уточни, что именно нужно: поступление, расписание, справка, события или контакты.', topic=context)
+    return fact_reply(context, 'Не разобрала вопрос. Уточни тему, например «события» или «расписание».\n\nФакт о РГЭУ: ')
 
 
 def answer_question(question, page='', context=''):
-    if context not in TOPICS and context not in JOKE_TOPICS and context not in {'dean-part', 'dean-full', 'documents', 'profile'}:
+    if context not in TOPICS and context not in JOKE_TOPICS and context not in FACT_TOPICS and context not in {'dean-part', 'dean-full', 'documents', 'profile', 'university'}:
         context = ''
     parts = [part.strip() for part in QUESTION_BREAK.split(question) if part.strip()]
     replies = []
@@ -432,4 +509,5 @@ def answer_question(question, page='', context=''):
         if result not in replies:
             replies.append(result)
     links = {link['href']: link for result in replies for link in result['links']}
-    return reply('\n\n'.join(result['answer'] for result in replies), *links.values(), topic=context)
+    sources = [source for result in replies for source in result['sources']]
+    return reply('\n\n'.join(result['answer'] for result in replies), *links.values(), topic=context, sources=sources)

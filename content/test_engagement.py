@@ -179,7 +179,7 @@ class QuizTests(TestCase):
         payload = {
             'text': 'Какой проект показать на дне открытых дверей?', 'required_for': pi.pk, 'is_active': 'on',
             'choices-TOTAL_FORMS': 2, 'choices-INITIAL_FORMS': 0, 'choices-MIN_NUM_FORMS': 0, 'choices-MAX_NUM_FORMS': 1000,
-            'choices-0-text': 'Приложение с тестами', 'choices-0-direction': pi.pk, 'choices-0-points': 3,
+            'choices-0-text': 'Сервис для автоматизации заявок', 'choices-0-direction': pi.pk, 'choices-0-points': 3,
             'choices-1-text': 'Интеграцию с расписанием', 'choices-1-direction': ist.pk, 'choices-1-points': 2,
             '_save': '1',
         }
@@ -200,12 +200,15 @@ class QuizTests(TestCase):
         self.assertRedirects(self.client.get(route), f'/account/login/?next={route}')
         player = User.objects.create_user(username='player')
         self.client.force_login(player)
-        self.assertEqual(self.client.post(route).status_code, 302)
+        entry = self.client.get(route)
         attempt = QuizAttempt.objects.get()
         self.assertEqual(len(attempt.questions), 7)
         selected = QuizQuestion.objects.filter(pk__in=[item['id'] for item in attempt.questions])
         self.assertEqual(set(selected.exclude(required_for=None).values_list('required_for__code', flat=True)), {'pi', 'ist'})
         url = reverse('faculty-quiz-attempt', args=[attempt.pk])
+        self.assertRedirects(entry, url)
+        self.assertRedirects(self.client.get(route), url)
+        self.assertEqual(QuizAttempt.objects.count(), 1)
         self.assertNotContains(self.client.get(url), '"points"')
         answer = {f"question_{item['id']}": next(choice['id'] for choice in item['choices'] if choice['code'] == 'pi')
                   for item in attempt.questions}
@@ -214,7 +217,12 @@ class QuizTests(TestCase):
         self.assertContains(self.client.post(url, wrong), 'Выбери один вариант')
         self.assertRedirects(self.client.post(url, answer), url)
         attempt.refresh_from_db()
-        self.assertIn('Программная инженерия', attempt.result['title'])
+        self.assertEqual(attempt.result['title'], 'ПИ · Прикладная информатика')
+        self.assertEqual(QuizDirection.objects.get(code='pri').title, 'ПРИ · Программная инженерия')
         self.assertContains(self.client.get(url), attempt.result['title'])
+        QuizAttempt.objects.create(user=player, questions=attempt.questions)
+        self.assertRedirects(self.client.get(route), url)
+        self.assertNotContains(self.client.get(url), 'Пройти ещё раз')
+        self.assertEqual(self.client.post(route).status_code, 405)
         self.client.force_login(User.objects.create_user(username='another-player'))
         self.assertEqual(self.client.get(url).status_code, 404)

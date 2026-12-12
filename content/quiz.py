@@ -6,7 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods
 
 from .models import QuizAttempt, QuizChoice, QuizQuestion, QuizSettings
 
@@ -48,18 +48,20 @@ def random_questions(optional_count):
 
 
 @login_required
-@require_http_methods(['GET', 'POST'])
+@require_GET
 def quiz(request):
+    attempts = request.user.quiz_attempts
+    attempt = attempts.filter(completed_at__isnull=False).order_by('-completed_at', '-pk').first() or attempts.first()
+    if attempt:
+        return redirect('faculty-quiz-attempt', pk=attempt.pk)
     config = QuizSettings.objects.first()
-    last = request.user.quiz_attempts.first()
-    if request.method == 'POST' and config and config.is_enabled:
+    if config and config.is_enabled:
         questions = random_questions(config.optional_count)
         if questions:
-            attempt = QuizAttempt.objects.create(user=request.user, questions=questions)
+            attempt, _ = attempts.get_or_create(started_automatically=True, defaults={'questions': questions})
             return redirect('faculty-quiz-attempt', pk=attempt.pk)
-        messages.info(request, 'Тест пока недоступен. Редакция обновляет вопросы.')
     return render(request, 'account/quiz.html', {
-        'title': config.title if config else 'Кто ты из КТиИБ?', 'config': config, 'last': last,
+        'title': config.title if config else QuizSettings.DEFAULT_TITLE,
     })
 
 
@@ -91,5 +93,5 @@ def quiz_attempt(request, pk):
             return redirect('faculty-quiz-attempt', pk=pk)
         messages.error(request, 'Выбери один вариант в каждом вопросе.')
     return render(request, 'account/quiz_attempt.html', {
-        'title': config.title if config else 'Кто ты из КТиИБ?', 'attempt': attempt, 'questions': public_questions,
+        'title': config.title if config else QuizSettings.DEFAULT_TITLE, 'attempt': attempt, 'questions': public_questions,
     })

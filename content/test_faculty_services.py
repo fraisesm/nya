@@ -5,7 +5,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .management.commands.import_faculty_events import parse_open_day, parse_report_date, parse_science_events
-from .models import Department, FacultyEvent, Program
+from .models import Department, Document, FacultyEvent, Program
 
 
 class FacultyAssistantTests(TestCase):
@@ -15,7 +15,7 @@ class FacultyAssistantTests(TestCase):
             ('Какие документы нужны для поступления?', '/admissions/#admission-documents'),
             ('Сколько баллов нужно для поступления на бюджет?', 'tel:+78632370260'),
             ('Могу ли я взять академический отпуск на заочном?', 'tel:+78632613879'),
-            ('Когда день открытых дверей?', '/#faculty-events-title'),
+            ('Когда день открытых дверей?', '/events/'),
         )
         for question, expected in examples:
             with self.subTest(question=question):
@@ -65,12 +65,12 @@ class FacultyAssistantTests(TestCase):
         for question in ('Кто ты?', 'Ты GigaChat?', 'Какая ты модель?'):
             with self.subTest(question=question):
                 identity = self.ask(question)
-                self.assertIn('Я GigaChat, модель от Сбера.', identity['answer'])
+                self.assertIn('Я помощник факультета КТиИБ.', identity['answer'])
         sources = self.ask('А на чём?', topic=identity['topic'])
         self.assertIn('опубликованные документы', sources['answer'])
         self.assertIn('/events/', [link['href'] for link in sources['links']])
         combined = self.ask('Какая у тебя модель и на чём ты обучен?')
-        self.assertIn('GigaChat', combined['answer'])
+        self.assertIn('Я помощник факультета КТиИБ.', combined['answer'])
         self.assertIn('опубликованные документы', combined['answer'])
 
     def test_assistant_recognizes_typos_and_wrong_keyboard_layout(self):
@@ -85,8 +85,8 @@ class FacultyAssistantTests(TestCase):
             with self.subTest(question=question):
                 result = self.ask(question)
                 self.assertIn(expected, [link['href'] for link in result['links']])
-        self.assertIn('GigaChat', self.ask('Ты гигачта?')['answer'])
-        self.assertIn('GigaChat', self.ask('rnj ns?')['answer'])
+        self.assertIn('помощник факультета', self.ask('Ты гигачта?')['answer'])
+        self.assertIn('помощник факультета', self.ask('rnj ns?')['answer'])
         self.assertEqual(self.ask('жирафф')['links'], [])
 
     def test_typo_recovery_preserves_unambiguous_admission_and_contact_questions(self):
@@ -119,6 +119,35 @@ class FacultyAssistantTests(TestCase):
         self.assertIn(event.title, result['answer'])
         self.assertNotIn('Прошлый', result['answer'])
         self.assertIn(reverse('event_detail', args=(event.pk,)), [link['href'] for link in result['links']])
+        self.assertEqual([source['href'] for source in result['sources']], [event.get_absolute_url(), event.source_url])
+        follow_up = self.ask('А что взять?', topic=result['topic'])
+        self.assertIn('Паспорт', follow_up['answer'])
+        self.assertIn(event.get_absolute_url(), [source['href'] for source in follow_up['sources']])
+
+    def test_sources_distinguish_official_pages_actions_and_published_documents(self):
+        document = Document.objects.create(title='Правила приёма', file='documents/rules.pdf',
+                                           section=Document.Section.ADMISSIONS, is_published=True)
+        hidden = Document.objects.create(title='Черновик правил', file='documents/draft.pdf',
+                                         section=Document.Section.ADMISSIONS, is_published=False)
+        result = self.ask('Какие документы нужны для поступления?')
+        self.assertIn(f'/admissions/documents/#document-{document.pk}', [link['href'] for link in result['sources']])
+        self.assertNotIn(f'/admissions/documents/#document-{hidden.pk}', [link['href'] for link in result['sources']])
+        result = self.ask('Какие баллы нужны на бюджет?')
+        self.assertTrue(any(link['href'].startswith('tel:') for link in result['links']))
+        self.assertFalse(any(link['href'].startswith('tel:') for link in result['sources']))
+        self.assertIn('https://rsue.ru/abitur/', [link['href'] for link in result['sources']])
+
+    def test_food_question_switches_from_certificate_context_and_unknown_question_shows_sourced_fact(self):
+        first = self.ask('Где взять справку?')
+        meal = self.ask('где покушать', topic=first['topic'])
+        self.assertIn('столовых', meal['answer'])
+        self.assertNotIn('МФЦ', meal['answer'])
+        self.assertTrue(meal['sources'])
+        fact = self.ask('где взять телепорт', topic=first['topic'])
+        self.assertIn('1931', fact['answer'])
+        self.assertIn('https://rsue.ru/universitet/', [link['href'] for link in fact['sources']])
+        self.assertNotEqual(fact['answer'], self.ask('ещё', topic=fact['topic'])['answer'])
+        self.assertIn('Ростовский государственный экономический университет', self.ask('Расскажи про институт')['answer'])
 
     def test_program_lookup_returns_a_local_card_by_code_and_inflected_name(self):
         department = Department.objects.create(name='Программирование', is_published=True)

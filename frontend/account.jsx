@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 export function PasswordToggle({ field }) {
   const [visible, setVisible] = useState(false);
@@ -24,9 +24,18 @@ export function PasswordToggle({ field }) {
 }
 
 export function QuizQuestions({ questions, fallback }) {
+  const pageSize = 5;
+  const pageCount = Math.ceil(questions.length / pageSize);
   const [answered, setAnswered] = useState(() => new Set(
     questions.filter(question => question.choices.some(choice => choice.checked)).map(question => question.id),
   ));
+  const [page, setPage] = useState(0);
+  const pageNumber = useRef(null);
+  const focusPage = useRef(false);
+
+  useLayoutEffect(() => {
+    if (focusPage.current) pageNumber.current.focus();
+  }, [page]);
 
   useLayoutEffect(() => {
     // Keep the server-rendered radios out of React's named radio groups.
@@ -41,6 +50,19 @@ export function QuizQuestions({ questions, fallback }) {
     };
   }, [fallback]);
 
+  function changePage(nextPage, event) {
+    if (nextPage > page) {
+      const currentQuestions = questions.slice(page * pageSize, (page + 1) * pageSize);
+      const missing = currentQuestions.find(question => !answered.has(question.id));
+      if (missing) {
+        event.currentTarget.form.elements.namedItem(`question_${missing.id}`)[0].reportValidity();
+        return;
+      }
+    }
+    focusPage.current = true;
+    setPage(nextPage);
+  }
+
   return (
     <div className="quiz-fields">
       <label className="quiz-progress">
@@ -48,7 +70,7 @@ export function QuizQuestions({ questions, fallback }) {
         <progress value={answered.size} max={questions.length} />
       </label>
       {questions.map((question, index) => (
-        <fieldset key={question.id} className="quiz-question">
+        <fieldset key={question.id} className="quiz-question" hidden={Math.floor(index / pageSize) !== page}>
           <legend>{index + 1}. {question.text}</legend>
           <div className="quiz-choices">
             {question.choices.map(choice => (
@@ -61,6 +83,13 @@ export function QuizQuestions({ questions, fallback }) {
           </div>
         </fieldset>
       ))}
+      <div className="quiz-pagination">
+        {page > 0 && <button className="pill" type="button" onClick={event => changePage(page - 1, event)}>Назад</button>}
+        {page < pageCount - 1
+          ? <button className="pill pill--primary" type="button" onClick={event => changePage(page + 1, event)}>Далее</button>
+          : <button className="pill pill--primary" type="submit">Узнать результат</button>}
+        {pageCount > 1 && <span className="quiz-page-number" ref={pageNumber} tabIndex={-1}>Страница {page + 1} из {pageCount}</span>}
+      </div>
     </div>
   );
 }

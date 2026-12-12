@@ -1,6 +1,10 @@
 """Published university resources used across the faculty site."""
 
 OFFICIAL_LINKS = {
+    'university_about': 'https://rsue.ru/universitet/',
+    'university_details': 'https://rsue.ru/sveden/common/',
+    'university_catering': 'https://rsue.ru/sveden/catering/',
+    'library_history': 'https://library.rsue.ru/o-biblioteke/istoriya-biblioteki/',
     'faculty': 'https://rsue.ru/fakultety/FKTIB/',
     'faculty_history': (
         'https://rsue.ru/fakultety/FKTIB/doc/'

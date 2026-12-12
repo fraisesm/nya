@@ -4,10 +4,7 @@
     <section class="account-panel account-narrow quiz-result">
       <h2>{{ attempt.result.title }}</h2>
       <p>{{ attempt.result.description }}</p>
-      <div class="quiz-actions">
-        <a class="pill pill--primary" href="{% url 'directions' %}">Посмотреть направления</a>
-        <form method="post" action="{% url 'faculty-quiz' %}">{% csrf_token %}<button class="pill" type="submit">Пройти ещё раз</button></form>
-      </div>
+      <a class="pill pill--primary" href="{% url 'directions' %}">Посмотреть направления</a>
     </section>
   {% else %}
     <form method="post" class="quiz-form">
@@ -27,7 +24,7 @@
           </fieldset>
         {% endfor %}
       </fieldset>
-      <button class="pill pill--primary" type="submit">Узнать результат</button>
+      <button class="pill pill--primary quiz-submit-fallback" type="submit">Узнать результат</button>
     </form>
   {% endif %}
 {% endblock %}

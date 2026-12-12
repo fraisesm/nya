@@ -1,0 +1,17 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+  <p><a href="{% url 'admin:content_facultyevent_change' event.pk %}">К редактированию события</a></p>
+  <h2>{{ event.title }}</h2>
+  {% if public_url %}
+    <p><a class="button" href="?format=png">Скачать PNG</a>
+      <a class="button" href="?format=pdf">Скачать PDF A4</a></p>
+    <p><a href="{{ public_url }}">Проверить ссылку из QR-кода</a></p>
+  {% elif event.status != 'published' %}
+    <p>Скачать афишу можно после публикации мероприятия.</p>
+  {% else %}
+    <p>Для выгрузки настрой публичный HTTPS-адрес сайта в FACULTY_PUBLIC_URL.</p>
+  {% endif %}
+  {% if partners %}<p>Соорганизаторы на афише — {{ partners|join:', ' }}.</p>{% endif %}
+  <img class="faculty-flyer-preview" src="?format=preview" width="720" height="900" alt="Предпросмотр афиши {{ event.title }}">
+{% endblock %}

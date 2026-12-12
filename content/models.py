@@ -127,6 +127,29 @@ class FeedbackMessage(models.Model):
         return self.subject
 
 
+def validate_partner_logo_size(file):
+    if file.size > 4 * 1024 * 1024:
+        raise ValidationError('Размер логотипа не должен превышать 4 МиБ.')
+
+
+class EventPartner(models.Model):
+    name = models.CharField('Название', max_length=100, unique=True)
+    keywords = models.TextField('Названия и сокращения для поиска', max_length=1000, blank=True,
+                                help_text='Один вариант на строку. Полное название ищется автоматически.')
+    logo = models.ImageField('Логотип', upload_to='event-partners/', blank=True, validators=[
+        FileExtensionValidator(('png', 'webp', 'jpg', 'jpeg')), validate_partner_logo_size,
+    ])
+    source_url = models.URLField('Источник сведений о партнёре', max_length=400, blank=True)
+
+    class Meta:
+        ordering = ('name',)
+        verbose_name = 'Соорганизатор'
+        verbose_name_plural = 'Соорганизаторы мероприятий'
+
+    def __str__(self):
+        return self.name
+
+
 class FacultyEventQuerySet(models.QuerySet):
     def published(self):
         return self.filter(status=FacultyEvent.Status.PUBLISHED)
@@ -157,6 +180,9 @@ class FacultyEvent(models.Model):
     format = models.CharField('Формат', choices=Format.choices, max_length=12, blank=True)
     audience = models.CharField('Для кого', max_length=240, blank=True)
     organizer = models.CharField('Организатор', max_length=240, blank=True)
+    partners = models.ManyToManyField(EventPartner, verbose_name='Соорганизаторы на афише', blank=True)
+    detect_partners = models.BooleanField('Подбирать соорганизаторов по тексту', default=True,
+                                         help_text='Поиск по названию, описанию и полю «Организатор».')
     contact_email = models.EmailField('Почта организатора', blank=True)
     agenda = models.TextField('Программа мероприятия', blank=True)
     registration_info = models.TextField('Условия участия и запись', blank=True)
@@ -425,7 +451,9 @@ class CampaignDelivery(models.Model):
 
 
 class QuizSettings(models.Model):
-    title = models.CharField('Название теста', max_length=150, default='Кто ты из КТиИБ?')
+    DEFAULT_TITLE = 'Профориентационный тест'
+
+    title = models.CharField('Название теста', max_length=150, default=DEFAULT_TITLE)
     intro = models.TextField('Описание теста', max_length=500, default='Ответь на несколько вопросов о студенческой жизни и узнай своё направление.')
     optional_count = models.PositiveSmallIntegerField('Случайных вопросов', default=5,
                                                       validators=[MinValueValidator(1), MaxValueValidator(15)])
@@ -481,11 +509,14 @@ class QuizAttempt(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='quiz_attempts')
     questions = models.JSONField()
     result = models.JSONField(default=dict, blank=True)
+    started_automatically = models.BooleanField(default=False, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ('-pk',)
+        constraints = [models.UniqueConstraint(fields=('user',), condition=models.Q(started_automatically=True),
+                                               name='unique_automatic_quiz_attempt')]
 
 
 class FacultyUpdate(models.Model):

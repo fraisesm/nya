@@ -5,17 +5,17 @@
   </form>
 {% endblock %}
 {% block account_content %}
-  <div class="account-grid">
-    <a class="account-panel account-service" href="{% url 'account-profile' %}"><h2>Профиль</h2><p>{{ profile.full_name|default:'Заполнить ФИО и контактную почту' }}</p></a>
-    <a class="account-panel account-service" href="{% url 'watched-events' %}"><h2>Мои события</h2><p>Даты и статус мероприятий, за которыми ты следишь.</p></a>
+  <div class="account-grid account-shortcuts">
+    <a class="account-panel account-service" href="{% url 'account-profile' %}">{% include 'account/service_icon.html' with icon='profile' only %}<div><h2>Профиль</h2><p>{{ profile.full_name|default:'Заполнить ФИО и контактную почту' }}</p></div></a>
+    <a class="account-panel account-service" href="{% url 'watched-events' %}">{% include 'account/service_icon.html' with icon='calendar' only %}<div><h2>Мои события</h2><p>Даты и статус отслеживаемых мероприятий.</p></div></a>
     {% if user.is_staff and perms.content.change_facultyevent %}
-      <a class="account-panel account-service" href="{% url 'admin:content_facultyevent_changelist' %}"><h2>Управление событиями</h2><p>Афиша, черновики и данные импорта.</p></a>
+      <a class="account-panel account-service" href="{% url 'admin:content_facultyevent_changelist' %}">{% include 'account/service_icon.html' with icon='edit' only %}<div><h2>Управление событиями</h2><p>Афиша, черновики и данные импорта.</p></div></a>
     {% endif %}
-    <a class="account-panel account-service" href="{% url 'faculty-quiz' %}"><h2>Кто ты из КТиИБ?</h2><p>Шуточный тест про направления факультета.</p></a>
-    <a class="account-panel account-service" href="{% url 'faculty-projects' %}"><h2>Доска проектов</h2><p>Найти команду или опубликовать проект.</p></a>
-    <a class="account-panel account-service" href="{% url 'subscriptions' %}"><h2>Подписки</h2><p>События, документы и новости по выбранным темам.</p></a>
-    <a class="account-panel account-service" href="{% url 'admission-plan' %}"><h2>План поступления</h2><p>Избранные направления, список дел и вопросы.</p></a>
-    <a class="account-panel account-service" href="{% url 'suggestions' %}"><h2>Предложения по сайту</h2><p>Отправить идею и посмотреть ответ редакции.</p></a>
+    <a class="account-panel account-service" href="{% url 'faculty-quiz' %}">{% include 'account/service_icon.html' with icon='quiz' only %}<div><h2>Профориентационный тест</h2><p>Подбери направление подготовки.</p></div></a>
+    <a class="account-panel account-service" href="{% url 'faculty-projects' %}">{% include 'account/service_icon.html' with icon='projects' only %}<div><h2>Доска проектов</h2><p>Найти команду или опубликовать проект.</p></div></a>
+    <a class="account-panel account-service" href="{% url 'subscriptions' %}">{% include 'account/service_icon.html' with icon='bell' only %}<div><h2>Подписки</h2><p>События, документы и новости по выбранным темам.</p></div></a>
+    <a class="account-panel account-service" href="{% url 'admission-plan' %}">{% include 'account/service_icon.html' with icon='plan' only %}<div><h2>План поступления</h2><p>Избранные направления, список дел и вопросы.</p></div></a>
+    <a class="account-panel account-service" href="{% url 'suggestions' %}">{% include 'account/service_icon.html' with icon='message' only %}<div><h2>Предложения по сайту</h2><p>Отправить идею и посмотреть ответ редакции.</p></div></a>
   </div>
   {% if projects or applications %}
     <div class="account-grid">

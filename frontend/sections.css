@@ -51,7 +51,7 @@
   box-shadow: 0 12px 28px #102e421c;
 }
 .fh-desktop-nav .fh-subnav a { display: block; padding: 9px 10px; margin: 0; }
-.fh-section-intro, .fh-ready .account-heading {
+.fh-section-intro {
   display: grid;
   gap: clamp(12px, 2vw, 23px);
   align-content: center;
@@ -61,7 +61,7 @@
   background: radial-gradient(ellipse at 93% 125%, #328eb5 0, transparent 62%), linear-gradient(116deg, #0a2e47, #124969);
   color: #fff;
 }
-.fh-section-intro h1, .fh-ready .account-heading h1 {
+.fh-section-intro h1 {
   max-width: 28ch;
   color: inherit;
   font-size: clamp(2.15rem, 5.3vw, 4.75rem);
@@ -76,7 +76,7 @@
 .fh-breadcrumbs [aria-current] { overflow-wrap: anywhere; }
 .fh-breadcrumbs a { padding-block: 4px; border-radius: 4px; }
 .fh-breadcrumbs a:hover { color: #fff; text-decoration: underline; text-underline-offset: .22em; }
-.fh-section-intro a:focus-visible, .fh-ready .account-heading a:focus-visible { outline-color: #b6e4ff; }
+.fh-section-intro a:focus-visible { outline-color: #b6e4ff; }
 
 .fh-ready .section-page { gap: clamp(20px, 3vw, 36px); }
 .fh-ready .section-page :is(.section-grid, .about-topic-grid) { gap: clamp(12px, 2.5vw, 24px); }
@@ -143,9 +143,10 @@
   background: var(--fh-mist);
 }
 .fh-ready .section-page--directions .program-meta { color: var(--fh-blue-deep); }
-.fh-ready .account-heading { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .fh-ready .account-nav { padding: 8px; }
 .fh-ready .account-nav a:is([aria-current], :hover) { color: var(--fh-blue-deep); }
+.fh-ready .account-menu { padding: 5px; }
+.fh-ready .account-shortcuts .account-service { padding: 13px 15px; border-radius: 14px; }
 .fh-event-archive { display: grid; gap: clamp(24px, 4vw, 46px); }
 .fh-event-archive section { display: grid; gap: 14px; scroll-margin-top: 16px; }
 .fh-event-archive h2 { font-size: clamp(1.45rem, 3.2vw, 2.45rem); letter-spacing: -.04em; }
@@ -182,8 +183,4 @@
     box-shadow: none;
   }
   .fh-mobile-nav .fh-subnav a:hover { background: var(--fh-blue-light); }
-}
-@media (max-width: 600px) {
-  .fh-ready .account-heading { grid-template-columns: minmax(0, 1fr); align-items: start; }
-  .fh-ready .account-heading .pill { justify-self: start; }
 }

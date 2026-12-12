@@ -1,17 +1,23 @@
+from io import BytesIO
+
 from django import forms
 from django.contrib import admin, messages
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Count, Q
 from django.forms.models import BaseInlineFormSet
-from django.core.exceptions import ValidationError
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseBadRequest
 from django.template.response import TemplateResponse
+from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join
+from django.views.decorators.http import require_safe
 
 from .event_checklists import EventKind
 from .event_import import IMPORTED_FIELDS
+from .flyers import FORMATS, PARTNER_LIMIT, flyer_partners, public_event_url, render_flyer
 from .mailing import queue_campaign, subscriber_profiles
 from .models import (
-    ApplicantCampaign, CampaignDelivery, Department, Document, FacultyEvent, FacultyProject, FeedbackMessage,
+    ApplicantCampaign, CampaignDelivery, Department, Document, EventPartner, FacultyEvent, FacultyProject, FeedbackMessage,
     NewsCategory, NewsPost, Program, QuizChoice, QuizDirection, QuizQuestion, QuizSettings, SiteSuggestion,
 )
 from .search import filter_text
@@ -101,11 +107,33 @@ class FacultyEventForm(forms.ModelForm):
 
     def clean(self):
         data = super().clean()
+        if data.get('partners') is not None and len(data['partners']) > PARTNER_LIMIT:
+            self.add_error('partners', 'На одной афише помещается до десяти соорганизаторов.')
         if not data.get('end') and data.get('start'):
             data['end'] = data['start']
         if data.get('status') == FacultyEvent.Status.PUBLISHED and not (data.get('description') or data.get('source_url')):
             self.add_error('description', 'Добавь описание перед публикацией события.')
         return data
+
+
+@admin.register(EventPartner)
+class EventPartnerAdmin(admin.ModelAdmin):
+    list_display = ('name', 'has_logo', 'event_count', 'source_url')
+    search_fields = ('name', 'keywords')
+
+    def get_search_results(self, request, queryset, search_term):
+        return filter_text(queryset, search_term.strip(), *self.search_fields), False
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(used_in=Count('facultyevent')).order_by('-used_in', 'name')
+
+    @admin.display(description='Выбрано вручную', ordering='used_in')
+    def event_count(self, obj):
+        return obj.used_in
+
+    @admin.display(description='Логотип загружен', boolean=True)
+    def has_logo(self, obj):
+        return bool(obj.logo)
 
 
 @admin.register(FacultyEvent)
@@ -115,18 +143,61 @@ class FacultyEventAdmin(admin.ModelAdmin):
     list_filter = (EventPeriodFilter, 'status', 'kind', 'format', 'is_open_day', 'is_scientific',
                    'protect_edits', ('source_url', admin.EmptyFieldListFilter))
     search_fields = ('title', 'description', 'location', 'source_url')
-    readonly_fields = ('imported_at', 'source_fields', 'watch_count', 'updated_at')
+    readonly_fields = ('flyer_link', 'imported_at', 'source_fields', 'watch_count', 'updated_at')
     save_on_top = True
+    filter_horizontal = ('partners',)
     fieldsets = (
-        (None, {'fields': ('title', 'status', 'kind', 'description')}),
+        (None, {'fields': ('title', 'status', 'kind', 'description', 'flyer_link')}),
         ('Дата и место', {'fields': (('start', 'end', 'time'), ('format', 'location'))}),
-        ('Участие', {'fields': ('audience', ('organizer', 'contact_email'), 'agenda', 'registration_info', 'registration_deadline')}),
+        ('Участие', {'fields': ('audience', ('organizer', 'contact_email'), 'detect_partners', 'partners', 'agenda',
+                                'registration_info', 'registration_deadline')}),
         ('Рубрики и отслеживание', {'fields': (('is_open_day', 'is_scientific'), ('watch_count', 'updated_at'))}),
         ('Первоисточник и импорт', {'fields': ('source_url', 'protect_edits', 'imported_at', 'source_fields')}),
     )
 
     def get_changeform_initial_data(self, request):
         return {**super().get_changeform_initial_data(request), 'status': FacultyEvent.Status.DRAFT}
+
+    def get_urls(self):
+        return [
+            path('<int:object_id>/flyer/', self.admin_site.admin_view(require_safe(self.flyer)),
+                 name='content_facultyevent_flyer'),
+        ] + super().get_urls()
+
+    @admin.display(description='Афиша')
+    def flyer_link(self, obj):
+        if not obj or not obj.pk:
+            return 'Сохрани событие, чтобы открыть макет.'
+        href = reverse('admin:content_facultyevent_flyer', args=[obj.pk], current_app=self.admin_site.name)
+        return format_html('<a class="button" href="{}">Собрать афишу</a>', href)
+
+    def flyer(self, request, object_id):
+        event = self.get_object(request, object_id)
+        if not event:
+            raise Http404
+        if not self.has_change_permission(request, event):
+            raise PermissionDenied
+        output = request.GET.get('format')
+        public_url = public_event_url(request, event) if event.status == FacultyEvent.Status.PUBLISHED else ''
+        if not output:
+            request.current_app = self.admin_site.name
+            return TemplateResponse(request, 'admin/event_flyer.html', {
+                **self.admin_site.each_context(request), 'title': 'Афиша мероприятия', 'event': event,
+                'public_url': public_url, 'partners': flyer_partners(event),
+            })
+        if output not in FORMATS:
+            raise Http404
+        if output != 'preview' and not public_url:
+            return HttpResponseBadRequest('Выгрузка доступна для опубликованного мероприятия с публичной ссылкой.')
+        try:
+            data = render_flyer(event, output, public_url)
+        except ValueError as error:
+            return HttpResponseBadRequest(str(error), content_type='text/plain; charset=utf-8')
+        if output == 'preview':
+            return HttpResponse(data, content_type='image/png')
+        content_type = 'application/pdf' if output == 'pdf' else 'image/png'
+        return FileResponse(BytesIO(data), as_attachment=True, filename=f'ktiib-event-{event.pk}.{output}',
+                            content_type=content_type)
 
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(num_watchers=Count('watchers'))
@@ -150,7 +221,7 @@ class FacultyEventAdmin(admin.ModelAdmin):
         )))
 
     def save_model(self, request, obj, form, change):
-        changed = set(form.changed_data)
+        changed = set(form.changed_data) - {'partners'}
         if 'start' in changed and not form['end'].value():
             changed.add('end')
         if 'kind' in changed and obj.kind:
@@ -251,6 +322,7 @@ class QuizDirectionAdmin(admin.ModelAdmin):
 @admin.register(QuizSettings)
 class QuizSettingsAdmin(admin.ModelAdmin):
     list_display = ('title', 'optional_count', 'is_enabled')
+    exclude = ('intro',)
 
     def has_add_permission(self, request):
         return not QuizSettings.objects.exists() and super().has_add_permission(request)

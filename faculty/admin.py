@@ -6,11 +6,11 @@ from django.utils import timezone
 
 
 CONTENT_SECTIONS = (
-    ('Публикации', ('NewsPost', 'FacultyEvent', 'NewsCategory', 'FacultyProject')),
+    ('Публикации', ('NewsPost', 'FacultyEvent', 'EventPartner', 'NewsCategory', 'FacultyProject')),
     ('Образование', ('Program', 'Department', 'Document')),
     ('Обратная связь', ('FeedbackMessage', 'SiteSuggestion')),
     ('Рассылки', ('ApplicantCampaign',)),
-    ('Кто ты из КТиИБ?', ('QuizSettings', 'QuizDirection', 'QuizQuestion')),
+    ('Профориентационный тест', ('QuizSettings', 'QuizDirection', 'QuizQuestion')),
 )
 
 

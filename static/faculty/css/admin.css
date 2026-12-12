@@ -352,3 +352,4 @@ body, body.login { background: var(--faculty-canvas); }
   #changelist #toolbar #searchbar { min-width: 0; }
   .change-form #content-main fieldset .form-row { padding-inline: 12px; }
 }
+.faculty-flyer-preview { display: block; max-width: 100%; height: auto; width: min(100%, 430px); border: 1px solid var(--hairline-color); }

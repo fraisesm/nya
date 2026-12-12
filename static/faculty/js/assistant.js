@@ -64,18 +64,19 @@
         if (!response.ok || typeof data.answer !== "string") throw new Error("Missing answer");
         topic = typeof data.topic === "string" ? data.topic : "";
         const message = addMessage(data.answer);
-        const links = document.createElement("ul");
-        links.className = "assistant-links";
-        for (const link of data.links || []) {
-          const item = document.createElement("li");
-          const anchor = document.createElement("a");
-          anchor.className = "section-link";
-          anchor.href = link.href;
-          anchor.textContent = link.label;
-          item.append(anchor);
-          links.append(item);
-        }
+        const sources = data.sources || [];
+        const sourceUrls = new Set(sources.map(source => source.href));
+        const links = buildLinks((data.links || []).filter(link => !sourceUrls.has(link.href)));
         if (links.childElementCount) message.append(links);
+        if (sources.length) {
+          const details = document.createElement("details");
+          details.className = "assistant-sources";
+          details.open = true;
+          const label = document.createElement("summary");
+          label.textContent = "Источники";
+          details.append(label, buildLinks(sources));
+          message.append(details);
+        }
         history.scrollTop = history.scrollHeight;
       } catch {
         addMessage("Не удалось получить ответ. Попробуй ещё раз.");
@@ -84,5 +85,20 @@
         submit.disabled = false;
       }
     });
+
+    function buildLinks(items) {
+      const links = document.createElement("ul");
+      links.className = "assistant-links";
+      for (const link of items) {
+        const item = document.createElement("li");
+        const anchor = document.createElement("a");
+        anchor.className = "section-link";
+        anchor.href = link.href;
+        anchor.textContent = link.label;
+        item.append(anchor);
+        links.append(item);
+      }
+      return links;
+    }
   }
 }

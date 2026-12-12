@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}{{ title }} — КТиИБ РГЭУ (РИНХ){% endblock %}
-{% block page_styles %}<link rel="stylesheet" href="{% static 'faculty/css/account.css' %}?v=3">{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{% static 'faculty/css/account.css' %}?v=6">{% endblock %}
 {% block content %}
   <div class="account-page">
     {% if request.user.is_authenticated and request.resolver_match.url_name != 'faculty-projects' %}
-      <nav class="account-nav" aria-label="Личный кабинет">
+      <nav class="account-nav account-menu" aria-label="Личный кабинет">
         <a href="{% url 'account' %}"{% if request.resolver_match.url_name == 'account' %} aria-current="page"{% endif %}>Обзор</a>
         <a href="{% url 'account-profile' %}"{% if request.resolver_match.url_name == 'account-profile' %} aria-current="page"{% endif %}>Профиль</a>
         <a href="{% url 'faculty-projects' %}">Доска проектов</a>
