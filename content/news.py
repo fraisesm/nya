@@ -60,6 +60,6 @@ def article_data(post, other_news):
         **featured_news(post),
         'categoryUrl': f"{reverse('news')}?category={post.category_id}" if post.category_id else '',
         'body': post.body,
-        'source': post.source_url or '',
+        'source': post.public_source_url,
         'related': [featured_news(item) for item in other_news],
     }

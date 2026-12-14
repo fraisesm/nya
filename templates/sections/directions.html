@@ -39,8 +39,8 @@
           <h2>{{ program.title }}</h2>
           {% if program.description %}<p>{{ program.description|linebreaksbr }}</p>{% endif %}
           {% if program.department.is_published %}<p>Кафедра: {{ program.department.name }}</p>{% endif %}
-          {% if program.official_url %}
-            <a class="section-link program-link" href="{{ program.official_url }}">Официальная страница программы</a>
+          {% if program.public_official_url %}
+            <a class="section-link program-link" href="{{ program.public_official_url }}">Официальная страница программы</a>
           {% endif %}
           {% if request.user.is_authenticated %}
             {% if program.pk in favorite_program_ids %}

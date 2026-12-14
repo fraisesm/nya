@@ -3,6 +3,16 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
 
+from faculty.resources import DEAN_OFFICE
+
+
+PORTRAITS = (
+    ('tishchenko', DEAN_OFFICE['name'], 'Декан факультета КТиИБ', 'dean-office'),
+    ('shcherbakov', 'Сергей Михайлович Щербаков', 'Заведующий кафедрой информационных систем и прикладной информатики', 'teachers'),
+    ('radchenko', 'Юрий Владимирович Радченко', 'Заведующий кафедрой информационной безопасности', 'teachers'),
+    ('efimova', 'Елена Владимировна Ефимова', 'Заведующая кафедрой информационных технологий и программирования', 'teachers'),
+)
+
 
 def featured_news(post):
     published_at = timezone.localtime(post.published_at)
@@ -40,9 +50,12 @@ def event_details(event, *, past=False, compact=True):
 def home_data(post, upcoming_events, past_events):
     return {
         'images': {
-            'dean': static('faculty/images/tishchenko.webp'),
-            'newsFallback': static('faculty/images/faculty-visit.jpg'),
+            'newsFallback': static('faculty/images/faculty-practice.jpg'),
         },
+        'portraits': [
+            {'key': key, 'image': static(f'faculty/images/{key}.webp'), 'name': name, 'title': title, 'url': reverse(route)}
+            for key, name, title, route in PORTRAITS
+        ],
         'featured': featured_news(post) if post else None,
         'events': [
             *(event_details(event) for event in upcoming_events),

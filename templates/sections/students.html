@@ -2,15 +2,6 @@
 
 {% block section_content %}
   <div class="section-grid">
-    <section class="section-card" id="student-documents-section" aria-labelledby="student-documents">
-      <h2 id="student-documents">Документы</h2>
-      {% if documents %}
-        {% include "includes/documents.html" %}
-      {% else %}
-        <p>Документы пока не опубликованы.</p>
-      {% endif %}
-    </section>
-
     <section class="section-card" aria-labelledby="student-schedule">
       <h2 id="student-schedule">Расписание</h2>
       <p>Откройте расписание РГЭУ (РИНХ) и найдите свою учебную группу.</p>
@@ -44,6 +35,15 @@
         <li><a class="section-link" href="{% url 'news' %}">Новости и объявления факультета</a></li>
         <li><a class="section-link" href="{{ official_links.calendar }}">Календарь мероприятий университета</a></li>
       </ul>
+    </section>
+
+    <section class="section-card" id="student-documents-section" aria-labelledby="student-documents">
+      <h2 id="student-documents">Документы</h2>
+      {% if documents %}
+        {% include "includes/documents.html" with two_columns=True %}
+      {% else %}
+        <p>Документы пока не опубликованы.</p>
+      {% endif %}
     </section>
   </div>
 {% endblock %}

@@ -18,7 +18,7 @@
           <img class="news-detail-photo" src="{{ post.photo.url }}" alt="{{ post.photo_alt }}">
         {% endif %}
         <div class="news-body">{{ post.body|linebreaks }}</div>
-        {% if post.source_url %}<p><a class="section-link" href="{{ post.source_url }}">Первоисточник</a></p>{% endif %}
+        {% if post.public_source_url %}<p><a class="section-link" href="{{ post.public_source_url }}">Первоисточник</a></p>{% endif %}
         <a class="pill news-detail-back" href="{% url 'news' %}">К списку новостей</a>
       </div>
       {% if other_news %}

@@ -1,4 +1,5 @@
 import { LinkList } from './chrome.jsx';
+import { PortraitCarousel } from './portrait-carousel.jsx';
 
 import './home.css';
 
@@ -19,7 +20,7 @@ function ActionLink({ href, children, secondary = false }) {
 }
 
 
-function Hero({ urls, images, contact }) {
+function Hero({ urls, portraits }) {
   return (
     <section className="fh-container fh-hero" aria-labelledby="fh-title">
       <div className="fh-hero-content">
@@ -30,13 +31,7 @@ function Hero({ urls, images, contact }) {
           <a className="fh-hero-link fh-hero-link--secondary" href={urls.admissions}>Как поступить</a>
         </div>
       </div>
-      <figure className="fh-hero-photo">
-        <img src={images.dean} alt="" width="1086" height="1448" fetchPriority="high" />
-        <figcaption>
-          <a href={urls['dean-office']}>{contact.deanName}</a>
-          <span>Декан факультета КТиИБ</span>
-        </figcaption>
-      </figure>
+      <PortraitCarousel portraits={portraits} />
       <a className="fh-scroll-next" href="#services" aria-label="Перейти к разделам факультета" />
     </section>
   );
@@ -102,8 +97,8 @@ function FacultyNews({ urls, featured, images }) {
         {featured && (
           <article className="fh-feature" aria-labelledby="fh-feature-title">
             <a className="fh-feature-photo" href={featured.url} aria-labelledby="fh-feature-title">
-              <img src={featured.photo || images.newsFallback} alt={featured.photo ? featured.photoAlt : ''} loading="lazy" />
-              {!featured.photo && <span>Фото факультета</span>}
+              <img src={featured.photo || images.newsFallback} alt={featured.photo ? featured.photoAlt : 'Студенты и преподаватели КТиИБ на защите проектов'} loading="lazy" />
+              {!featured.photo && <span>Защита проектов КТиИБ</span>}
             </a>
             <div className="fh-feature-content">
               <div className="fh-feature-meta">

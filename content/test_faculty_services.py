@@ -65,12 +65,13 @@ class FacultyAssistantTests(TestCase):
         for question in ('Кто ты?', 'Ты GigaChat?', 'Какая ты модель?'):
             with self.subTest(question=question):
                 identity = self.ask(question)
-                self.assertIn('Я помощник факультета КТиИБ.', identity['answer'])
+                self.assertIn('Я ГигаЧат, помощник факультета КТиИБ.', identity['answer'])
+                self.assertIn('Модель GigaChat от Сбера к этому сайту пока не подключена.', identity['answer'])
         sources = self.ask('А на чём?', topic=identity['topic'])
         self.assertIn('опубликованные документы', sources['answer'])
         self.assertIn('/events/', [link['href'] for link in sources['links']])
         combined = self.ask('Какая у тебя модель и на чём ты обучен?')
-        self.assertIn('Я помощник факультета КТиИБ.', combined['answer'])
+        self.assertIn('Я ГигаЧат, помощник факультета КТиИБ.', combined['answer'])
         self.assertIn('опубликованные документы', combined['answer'])
 
     def test_assistant_recognizes_typos_and_wrong_keyboard_layout(self):

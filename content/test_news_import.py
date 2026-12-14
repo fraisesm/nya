@@ -5,6 +5,7 @@ from urllib.parse import parse_qs
 
 from django.core.management import call_command
 from django.test import TestCase
+from django.utils import timezone
 
 from .models import NewsPost
 
@@ -18,6 +19,23 @@ def university_article(article_id, title, body):
 
 
 class NewsImportTests(TestCase):
+    def test_rectors_telegram_imports_public_posts_only_once(self):
+        published = timezone.now().isoformat()
+        page = f'''<div data-post="rsue_rector/7">
+          <div class="tgme_widget_message_text js-message_text">🎉 Студенты представили новые &amp; полезные проекты<br>Подробности</div>
+          <time datetime="{published}"></time></div>
+          <div data-post="rsue_rector/8"><time datetime="{published}"></time></div>'''.encode()
+        with patch('content.management.commands.import_rectors_telegram.fetch', return_value=page):
+            call_command('import_rectors_telegram', stdout=StringIO())
+            post = NewsPost.objects.get(source_url='https://t.me/rsue_rector/7')
+            self.assertEqual(post.title, 'Студенты представили новые & полезные проекты')
+            post.title = 'Заголовок редактора'
+            post.save(update_fields=['title'])
+            call_command('import_rectors_telegram', stdout=StringIO())
+        post.refresh_from_db()
+        self.assertEqual(post.title, 'Заголовок редактора')
+        self.assertEqual(NewsPost.objects.count(), 1)
+
     def test_rsue_filters_article_text_and_preserves_existing_post(self):
         pages = {
             '1': university_article(1, 'Конференция', '<p>Студенты <b>КТиИБ</b> представили проекты.</p>'),

@@ -19,6 +19,17 @@ DOCUMENT_EXTENSIONS = ('pdf', 'docx', 'xlsx', 'pptx')
 DOCUMENT_MAX_SIZE_MB = 10
 
 
+def public_web_url(value):
+    url = (value or '').strip()
+    try:
+        parsed = urlsplit(url)
+        if parsed.scheme in {'http', 'https'} and parsed.hostname and not parsed.username and not parsed.password:
+            return url
+    except ValueError:
+        pass
+    return ''
+
+
 def validate_document_size(file):
     if file.size > DOCUMENT_MAX_SIZE_MB * 1024 * 1024:
         raise ValidationError(
@@ -73,6 +84,10 @@ class Program(models.Model):
     def __str__(self):
         return f'{self.code} — {self.title}'
 
+    @property
+    def public_official_url(self):
+        return public_web_url(self.official_url)
+
 
 class Document(models.Model):
     class Section(models.TextChoices):
@@ -84,6 +99,7 @@ class Document(models.Model):
         'Файл',
         upload_to='documents/%Y/%m/',
         max_length=255,
+        blank=True,
         validators=[
             FileExtensionValidator(allowed_extensions=DOCUMENT_EXTENSIONS),
             validate_document_size,
@@ -93,6 +109,7 @@ class Document(models.Model):
             f'Максимальный размер: {DOCUMENT_MAX_SIZE_MB} МиБ.'
         ),
     )
+    official_url = models.URLField('Официальная ссылка', max_length=500, blank=True)
     section = models.CharField('Раздел размещения', max_length=20, choices=Section.choices)
     display_order = models.PositiveIntegerField('Порядок отображения', default=0)
     is_published = models.BooleanField('Опубликовано', default=False)
@@ -101,6 +118,17 @@ class Document(models.Model):
         verbose_name = 'Документ'
         verbose_name_plural = 'Документы'
         ordering = ('display_order', 'title', 'pk')
+
+    def clean(self):
+        super().clean()
+        if self.official_url and not public_web_url(self.official_url):
+            raise ValidationError({'official_url': 'Укажи ссылку с HTTP или HTTPS.'})
+        if not self.file and not self.official_url:
+            raise ValidationError('Загрузи файл или укажи официальную ссылку.')
+
+    @property
+    def resource_url(self):
+        return self.file.url if self.file else public_web_url(self.official_url)
 
     def __str__(self):
         return self.title
@@ -317,6 +345,10 @@ class NewsPost(models.Model):
     @property
     def display_summary(self):
         return self.summary.strip() or Truncator(unescape(strip_tags(self.body))).words(32)
+
+    @property
+    def public_source_url(self):
+        return public_web_url(self.source_url)
 
     def __str__(self):
         return self.title

@@ -26,9 +26,9 @@ class DemoSeedTests(TestCase):
         self.seed()
         project.refresh_from_db()
         self.assertEqual(project.description, 'Редактор уточнил описание')
-        self.assertEqual(FacultyProject.objects.count(), 3)
-        self.assertEqual(ProjectApplication.objects.count(), 3)
-        self.assertEqual(SiteSuggestion.objects.count(), 3)
+        self.assertEqual(FacultyProject.objects.count(), 10)
+        self.assertEqual(ProjectApplication.objects.count(), 10)
+        self.assertEqual(SiteSuggestion.objects.count(), 10)
         self.assertEqual(Subscription.objects.filter(user=applicant).count(), 4)
         self.assertEqual(AdmissionPlan.objects.get(user=applicant).favorites.count(), 2)
         self.assertEqual(NewsPost.objects.published().count(), 1)
@@ -42,3 +42,14 @@ class DemoSeedTests(TestCase):
         with self.assertRaises(CommandError):
             self.seed()
         self.assertFalse(FacultyProject.objects.exists())
+
+    @override_settings(DEBUG=False)
+    def test_published_site_requires_an_explicit_unprivileged_account(self):
+        student = get_user_model().objects.create_user(username='student')
+        with self.assertRaises(CommandError):
+            self.seed()
+
+        call_command('seed_demo', account=student.username, stdout=StringIO())
+        self.assertEqual(SiteSuggestion.objects.filter(user=student).count(), 10)
+        self.assertFalse(FacultyProject.objects.filter(title__startswith='Демо').exists())
+        self.assertFalse(NewsPost.objects.published().exists())

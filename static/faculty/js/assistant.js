@@ -90,10 +90,17 @@
       const links = document.createElement("ul");
       links.className = "assistant-links";
       for (const link of items) {
+        let target;
+        try {
+          target = new URL(link.href, location.origin);
+        } catch {
+          continue;
+        }
+        if (!["http:", "https:", "mailto:", "tel:"].includes(target.protocol)) continue;
         const item = document.createElement("li");
         const anchor = document.createElement("a");
         anchor.className = "section-link";
-        anchor.href = link.href;
+        anchor.href = target.href;
         anchor.textContent = link.label;
         item.append(anchor);
         links.append(item);

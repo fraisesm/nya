@@ -16,8 +16,9 @@
       if (!link || event.defaultPrevented || event.button !== 0 ||
           event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || dialog.open) return;
 
-      event.preventDefault();
       const destination = new URL(link.href);
+      if (destination.origin !== location.origin) return;
+      event.preventDefault();
       const sectionId = decodeURIComponent(destination.hash.slice(1));
       const fromSubmenu = link.closest(".header-nav-group");
       returnFocus = fromSubmenu
@@ -38,7 +39,9 @@
         let source = document;
         if (destination.pathname !== location.pathname || destination.search !== location.search) {
           const response = await fetch(destination, { signal });
-          if (!response.ok) throw new Error("Section request failed");
+          if (!response.ok || new URL(response.url).origin !== location.origin) {
+            throw new Error("Section request failed");
+          }
           source = new DOMParser().parseFromString(await response.text(), "text/html");
         }
         if (signal.aborted) return;
@@ -51,7 +54,12 @@
         heading?.remove();
         for (const element of copy.querySelectorAll("[id]")) element.removeAttribute("id");
         for (const anchor of copy.querySelectorAll("a[href]")) {
-          anchor.href = new URL(anchor.getAttribute("href"), destination);
+          const target = new URL(anchor.getAttribute("href"), destination);
+          if (["http:", "https:", "mailto:", "tel:"].includes(target.protocol)) {
+            anchor.href = target.href;
+          } else {
+            anchor.removeAttribute("href");
+          }
         }
         content.replaceChildren(...copy.childNodes);
       } catch {

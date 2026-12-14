@@ -1,7 +1,9 @@
-<ul class="section-records">
+<ul class="section-records{% if two_columns %} section-records--columns{% endif %}">
   {% for document in documents %}
+    {% if document.resource_url %}
     <li class="search-target" id="document-{{ document.pk }}">
-      <a class="section-link" href="{{ document.file.url }}" download>{{ document.title }}</a>
+      <a class="section-link" href="{{ document.resource_url }}"{% if document.file %} download{% endif %}>{{ document.title }}</a>
     </li>
+    {% endif %}
   {% endfor %}
 </ul>

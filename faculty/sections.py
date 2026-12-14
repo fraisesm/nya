@@ -135,7 +135,6 @@ def site_navigation(request):
             ],
             'images': {'logo': static('faculty/images/logo.webp')},
             'contact': {
-                'deanName': DEAN_OFFICE['name'],
                 'phone': DEAN_OFFICE['phone'],
                 'phoneLink': f"tel:{DEAN_OFFICE['phone_link']}",
                 'email': DEAN_OFFICE['email'],

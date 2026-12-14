@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Страница не найдена — КТиИБ{% endblock %}
+{% block page_styles %}
+  <link rel="stylesheet" href="{% static 'faculty/css/not-found.css' %}?v=3">
+{% endblock %}
+
+{% block content %}
+  <section class="not-found" aria-labelledby="not-found-title">
+    <div class="not-found-copy">
+      <p class="not-found-code">404</p>
+      <h1 id="not-found-title">Страница не найдена</h1>
+      <a class="not-found-home" href="{% url 'home' %}">Вернуться на главную</a>
+    </div>
+    <div class="not-found-scene">
+      <img class="not-found-portrait" src="{% static 'faculty/images/not-found-gesture.webp' %}"
+           width="1086" height="1448" alt="Евгений Николаевич Тищенко">
+      <div class="not-found-gesture-mask" aria-hidden="true">
+        <img class="not-found-gesture" src="{% static 'faculty/images/not-found-gesture.webp' %}"
+             width="1086" height="1448" alt="">
+      </div>
+      <p class="not-found-bubble">Атя тя тя!</p>
+    </div>
+  </section>
+{% endblock %}

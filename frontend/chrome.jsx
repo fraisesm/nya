@@ -83,7 +83,7 @@ export function Header({ urls, images, navigation, route, query }) {
       <div className="fh-container fh-header-bar">
         <Brand urls={urls} images={images} current={route === 'home' ? 'page' : undefined} />
         <nav className="fh-desktop-nav" aria-label="Основная навигация">
-          <Navigation items={navigation} submenuName={route === 'home' ? undefined : 'desktop-sections'} />
+          <Navigation items={navigation} submenuName="desktop-sections" />
         </nav>
         <div className="fh-header-actions">
           <button type="button" className="fh-circle-button" ref={searchButton} aria-label="Поиск по сайту"

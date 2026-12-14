@@ -11,13 +11,12 @@ RETRY_INTERVAL = timedelta(hours=1)
 
 
 class Command(BaseCommand):
-    help = 'Обновляет события и новости факультета при запуске и затем раз в три дня.'
+    help = 'Обновляет новости из Telegram и ВКонтакте при запуске и затем раз в три дня.'
 
     def handle(self, *args, **options):
-        jobs = [('import_faculty_news', {'source': 'rsue', 'rsue_pages': 6, 'days': 7})]
+        jobs = [('import_rectors_telegram', {})]
         if environ.get('VK_ACCESS_TOKEN', '').strip():
             jobs.append(('import_faculty_news', {'source': 'vk', 'days': 7}))
-        jobs.append(('import_faculty_events', {}))
         try:
             while True:
                 close_old_connections()

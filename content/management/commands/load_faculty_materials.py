@@ -49,6 +49,30 @@ DOCUMENTS = (
      '/sveden/files/vid/prav_pr_2026_(1).pdf'),
     (ADMISSIONS, 'Правила приёма в аспирантуру (2026)', 'postgraduate-admission-2026.pdf',
      '/sveden/files/rin/Pravila_asp_2026(1).pdf'),
+    (STUDENTS, 'Порядок оформления образовательных отношений', 'education-relations.pdf',
+     '/sveden/files/zif/Poryadok_oformleniya.pdf'),
+    (STUDENTS, 'Положение о студенческом общежитии', 'dormitory-provision.pdf',
+     '/studentam/studencheskoe-obshchezhitie/doc/polog_obsh.pdf'),
+    (STUDENTS, 'Правила внутреннего распорядка общежития', 'dormitory-rules.pdf',
+     '/studentam/studencheskoe-obshchezhitie/doc/pravila_obsh.pdf'),
+    (STUDENTS, 'Положение о стипендиальном обеспечении', 'scholarship-provision.pdf',
+     '/sveden/files/zix/Pologhenie_o_stipendialynom_obespechenii.pdf'),
+    (STUDENTS, 'Изменения к положению о стипендиях от 3 февраля 2026 года', 'scholarship-amendment-2026.pdf',
+     '/sveden/files/ziy/Izmeneniya_03-02-2026.pdf'),
+    (STUDENTS, 'Заявление-анкета на повышенную стипендию', 'scholarship-application.pdf',
+     '/sveden/files/aza/Zayavlenie-anketa_na_povyshennuyu_stipendiyu.pdf'),
+    (ADMISSIONS, 'Перечень направлений для поступающих (2026)', 'admission-programs-2026.pdf',
+     '/abitur/pdf/perechen-napravlenii.pdf'),
+    (ADMISSIONS, 'Количество мест для приёма (2026)', 'admission-places-2026.pdf',
+     '/abitur/pdf/kol-mest-26.pdf'),
+    (ADMISSIONS, 'Сроки приёма (2026)', 'admission-dates-2026.pdf',
+     '/abitur/pdf/terms_of_reception.pdf'),
+    (ADMISSIONS, 'Перечень учитываемых индивидуальных достижений (2026)', 'admission-achievements-2026.pdf',
+     '/abitur/pdf/perechen_OID.pdf'),
+    (ADMISSIONS, 'Адреса приёма документов', 'admission-addresses.pdf',
+     '/abitur/pdf/inf-mesta-priema-doc.pdf'),
+    (ADMISSIONS, 'Стоимость обучения на первом курсе (2026/2027)', 'admission-tuition-2026.pdf',
+     '/abitur/pdf/Stoimost-2026-2027_1kurs.pdf'),
 )
 
 
@@ -67,25 +91,38 @@ def load_catalog():
 
 
 class Command(BaseCommand):
-    help = 'Наполняет каталог КТиИБ и сохраняет локальные копии официальных документов.'
+    help = 'Наполняет каталог КТиИБ и регистрирует официальные документы.'
+
+    def add_arguments(self, parser):
+        parser.add_argument('--links-only', action='store_true', help='Добавить ссылки на документы без скачивания.')
 
     def handle(self, *args, **options):
         load_catalog()
         self.stdout.write(f'Каталог: {len(DEPARTMENTS)} кафедр, {len(PROGRAMS)} направлений')
         failures = []
-        added = 0
+        added = downloaded = 0
         for position, (section, title, filename, path) in enumerate(DOCUMENTS):
-            if Document.objects.filter(section=section, title=title).exists():
+            url = 'https://rsue.ru' + quote(path, safe='/(),_')
+            document = Document.objects.filter(section=section, title=title).first()
+            if document is None:
+                document = Document.objects.create(
+                    section=section, title=title, display_order=position, is_published=True, official_url=url,
+                )
+                added += 1
+            elif not document.official_url:
+                document.official_url = url
+                document.save(update_fields=['official_url'])
+
+            if options['links_only'] or document.file:
                 continue
             try:
                 data = fetch(RSUE + quote(path, safe='/(),_'), limit=DOCUMENT_MAX_SIZE_MB * 1024 * 1024)
                 if not data.startswith(b'%PDF-'):
                     raise ValueError('Университет вернул файл другого формата')
-                document = Document(section=section, title=title, display_order=position, is_published=True)
                 document.file.save(filename, ContentFile(data), save=True)
-                added += 1
+                downloaded += 1
             except (OSError, ValueError) as error:
                 failures.append(f'{title}: {error}')
-        self.stdout.write(f'Загружено документов: {added}')
+        self.stdout.write(f'Добавлено ссылок: {added}. Загружено PDF: {downloaded}.')
         if failures:
             raise CommandError('\n'.join(failures))
