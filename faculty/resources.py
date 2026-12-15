@@ -7,6 +7,9 @@ OFFICIAL_LINKS = {
         'Стратегия%20развития%20факультета%202019-2024%20%28Карасев%20Д.Н.%29.pdf#page=4'
     ),
     'faculty_admissions': 'https://abit.rsue.ru/information/faculty/3/',
+    'faculty_booklet': 'https://rsue.ru/abitur/pdf/abit_buklet.pdf#page=16',
+    'faculty_community': 'https://vk.com/ktiib',
+    'faculty_practice': 'https://rsue.ru/universitet/novosti/novosti.php?ELEMENT_ID=111951',
     'teachers': 'https://rsue.ru/sveden/employees/',
     'faculty_science': 'https://rsue.ru/fakultety/FKTIB/nauchnaya-rabota/',
     'science_events': 'https://rsue.ru/nauka/nauchnye-meropriyatiya/',
@@ -20,11 +23,17 @@ OFFICIAL_LINKS = {
     'student_center': 'https://rsue.ru/universitet/mfc/',
     'student_portal': 'https://open.rsue.ru/',
     'library': 'https://library.rsue.ru/',
+    'campus_map_embed': (
+        'https://www.openstreetmap.org/export/embed.html?'
+        'bbox=39.71425%2C47.2211%2C39.72175%2C47.22485&layer=mapnik&marker=47.222972%2C39.717977'
+    ),
     'campus_map': (
         'https://yandex.com/maps/39/rostov-na-donu/house/'
         'bolshaya_sadovaya_ulitsa_69/Z0AYcQZnQEIAQFptfX5zc3VkZg%3D%3D/inside/'
     ),
 }
+
+ADMISSIONS_OFFICE = {'phone': '+7 (863) 237-02-60', 'phone_link': '+78632370260'}
 
 DEAN_OFFICE = {
     'name': 'Евгений Николаевич Тищенко',

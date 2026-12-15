@@ -1,0 +1,17 @@
+{% extends "account/base.html" %}
+{% block account_content %}
+  <div class="account-panel account-narrow">
+    <form method="post" class="account-form">
+      {% csrf_token %}
+      {{ form.as_div }}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      {% if request.resolver_match.url_name == 'account-login' %}
+        <button class="pill pill--primary" type="submit">Войти</button>
+        <a class="section-link" href="{% url 'account-register' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Создать аккаунт</a>
+      {% else %}
+        <button class="pill pill--primary" type="submit">Создать аккаунт</button>
+        <a class="section-link" href="{% url 'account-login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Уже есть аккаунт</a>
+      {% endif %}
+    </form>
+  </div>
+{% endblock %}

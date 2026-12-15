@@ -1,0 +1,4 @@
+[mcp_servers.codegraph]
+command = "cmd.exe"
+args = ["/d", "/c", "npm.cmd", "exec", "--yes", "--offline", "--package=@colbymchenry/codegraph@1.6.7", "--", "codegraph", "serve", "--mcp"]
+env = { CODEGRAPH_TELEMETRY = "0" }

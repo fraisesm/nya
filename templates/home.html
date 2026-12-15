@@ -2,75 +2,131 @@
 {% load static %}
 
 {% block title %}Главная — КТИиИБ РГЭУ (РИНХ){% endblock %}
+{% block page_styles %}
+  <link rel="stylesheet" href="{% static 'faculty/css/home.css' %}?v=14">
+{% endblock %}
 
 {% block content %}
   {% url 'about' as about_url %}
   {% url 'admissions' as admissions_url %}
   {% url 'students' as students_url %}
 
-  <section class="hero" aria-labelledby="faculty-title">
-    <div class="hero-intro">
-      <p class="hero-university">РГЭУ (РИНХ)</p>
-      <h1 id="faculty-title">Факультет компьютерных технологий и информационной безопасности</h1>
-      <p>Информация о поступлении, учёбе и жизни факультета.</p>
-      <a class="pill pill--primary" href="{{ about_url }}">О факультете <span aria-hidden="true">→</span></a>
-    </div>
-    <figure class="hero-cover">
-      <img src="{% static 'faculty/images/cover-mobile.webp' %}" alt="" width="700" height="400" fetchpriority="high">
-      <figcaption>Место для фотографии факультета</figcaption>
-    </figure>
-  </section>
+  <div class="faculty-home">
+    <section class="faculty-hero" aria-labelledby="faculty-title">
+      <div class="faculty-hero-copy">
+        <p class="faculty-hero-university"><a href="https://rsue.ru/" aria-label="РГЭУ (РИНХ) — официальный сайт университета">РГЭУ (РИНХ)</a></p>
+        <h1 id="faculty-title">Факультет компьютерных технологий и информационной безопасности</h1>
+        <p class="faculty-hero-lead">Программируем. Считаем. Защищаем.</p>
+      </div>
+      <figure class="faculty-hero-photo">
+        <img src="{% static 'faculty/images/faculty-floor.jpg' %}" width="1280" height="960" alt="Вывеска КТИиИБ над входом в коридор с кабинетами 301–315" fetchpriority="high">
+        <figcaption>Третий этаж главного корпуса РГЭУ (РИНХ)</figcaption>
+      </figure>
+    </section>
 
-  <section class="home-announcement" aria-labelledby="announcement-title">
-    <div>
-      <h2 id="announcement-title">Важные объявления</h2>
-      <p>РГЭУ (РИНХ) принимает запросы на студенческие услуги через МФЦ.</p>
-    </div>
-    <a class="section-link" href="{{ official_links.student_center }}">Студенческий МФЦ</a>
-  </section>
+    <nav class="faculty-navigator" aria-labelledby="faculty-navigation-title">
+      <h2 id="faculty-navigation-title">Сервисы и разделы</h2>
+      <div class="faculty-task-grid">
+        <section class="faculty-task-group" aria-labelledby="faculty-admission-title">
+          <h3 id="faculty-admission-title"><a href="{{ admissions_url }}">Абитуриентам</a></h3>
+          <ul class="faculty-task-list">
+            <li><a href="{% url 'directions' %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8m-8 3h8m-8 3h5"/></svg>
+              <span>Направления подготовки</span>
+            </a></li>
+            <li><a href="{% url 'admission-documents' %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5-10-5Zm4 2v5c3 3 9 3 12 0v-5m4-2v6"/></svg>
+              <span>Правила приёма</span>
+            </a></li>
+            <li><a href="{% url 'contacts' %}#admissions-office">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+              <span>Приёмная комиссия</span>
+            </a></li>
+          </ul>
+        </section>
 
-  <section class="home-section" aria-labelledby="quick-links-title">
-    <h2 id="quick-links-title">Быстрые ссылки</h2>
-    <ul class="quick-links nav-list">
-      <li><a class="quick-card" href="{{ students_url }}#student-schedule"><span class="quick-icon quick-icon--schedule" aria-hidden="true"></span>Расписание</a></li>
-      <li><a class="quick-card" href="{{ admissions_url }}#admission-process"><span class="quick-icon quick-icon--admissions" aria-hidden="true"></span>Поступление</a></li>
-      <li><a class="quick-card" href="{{ students_url }}#student-documents"><span class="quick-icon quick-icon--documents" aria-hidden="true"></span>Документы</a></li>
-      <li><a class="quick-card" href="{{ about_url }}#departments-title"><span class="quick-icon quick-icon--departments" aria-hidden="true"></span>Кафедры</a></li>
-    </ul>
-  </section>
+        <section class="faculty-task-group" aria-labelledby="faculty-students-title">
+          <h3 id="faculty-students-title"><a href="{{ students_url }}">Студентам</a></h3>
+          <ul class="faculty-task-list">
+            <li><a href="{{ official_links.schedule }}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/></svg>
+              <span>Расписание занятий</span>
+            </a></li>
+            <li><a href="{% url 'student-documents' %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Zm0 0v6h6M8 13h8m-8 4h6"/></svg>
+              <span>Документы</span>
+            </a></li>
+            <li><a href="{% url 'dean-office' %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M6 20V4h12v16m-8 0v-5h4v5M9 8h1m4 0h1m-6 3h1m4 0h1"/></svg>
+              <span>Деканат</span>
+            </a></li>
+          </ul>
+        </section>
+      </div>
+    </nav>
 
-  <section class="home-section" id="news" aria-labelledby="news-title">
-    <div class="home-section-heading">
-      <h2 id="news-title">Последние новости</h2>
-      <a class="section-link" href="{% url 'news' %}">Все новости <span aria-hidden="true">→</span></a>
-    </div>
+    <section class="faculty-profile" aria-labelledby="faculty-profile-title">
+      <div class="faculty-profile-heading">
+        <h2 id="faculty-profile-title">О факультете</h2>
+        <a class="section-link" href="{{ about_url }}">Обзор факультета</a>
+      </div>
+      <div class="faculty-profile-content">
+        <a class="faculty-history-link" href="{% url 'history' %}">
+          <time datetime="1962">1962</time>
+          <span class="faculty-history-caption">Год основания факультета</span>
+          <span class="faculty-history-action">История факультета</span>
+        </a>
+        <ul class="faculty-task-list faculty-profile-links">
+          <li><a href="{% url 'departments' %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 9-5 9 5H3Zm2 3v7m5-7v7m4-7v7m5-7v7M3 21h18"/></svg>
+            <span>Кафедры</span>
+          </a></li>
+          <li><a href="{% url 'teachers' %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg>
+            <span>Преподаватели</span>
+          </a></li>
+          <li><a href="{% url 'achievements' %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v6a4 4 0 0 1-8 0V4Zm0 2H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v5m-4 1h8"/></svg>
+            <span>Достижения</span>
+          </a></li>
+          <li><a href="{% url 'science' %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6m-5 0v7l-5 8a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-8V3M8 15h8"/></svg>
+            <span>Наука и мероприятия</span>
+          </a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="faculty-notice" aria-labelledby="faculty-notice-title">
+      <h2 id="faculty-notice-title">Справки и студенческие услуги</h2>
+      <div class="faculty-notice-actions">
+        <a class="pill" href="{{ students_url }}#student-center-title">Как получить справку</a>
+      </div>
+    </section>
+
     {% if latest_news %}
-      <ul class="news-grid news-list" aria-label="Свежие новости факультета">
-        {% for post in latest_news %}
-          <li>{% include "includes/news_card.html" with post=post heading_level=3 only %}</li>
-        {% endfor %}
-      </ul>
+      <div class="faculty-updates faculty-updates--with-news">
+        <section class="faculty-news" id="news" aria-labelledby="faculty-news-title">
+          <div class="faculty-news-header">
+            <h2 id="faculty-news-title">Новости факультета</h2>
+            <a class="section-link" href="{% url 'news' %}">Все новости</a>
+          </div>
+          <ul class="news-grid news-list" aria-label="Свежие новости факультета" data-reveal-children>
+            {% for post in latest_news %}
+              <li>{% include "includes/news_card.html" with post=post heading_level=3 only %}</li>
+            {% endfor %}
+          </ul>
+        </section>
+        {% include "includes/faculty_events.html" %}
+      </div>
     {% else %}
-      <p class="section-card section-empty">Новости пока не опубликованы.</p>
+      <div class="faculty-updates faculty-updates--with-news" id="news">
+        <nav class="faculty-updates faculty-updates--compact" aria-label="Новости">
+          <a class="section-link" href="{% url 'news' %}">Архив новостей</a>
+        </nav>
+        {% include "includes/faculty_events.html" %}
+      </div>
     {% endif %}
-  </section>
 
-  <div class="home-pair">
-    <section class="section-card" aria-labelledby="events-title">
-      <h2 id="events-title">Ближайшие события</h2>
-      <p>Ближайшие события факультета пока не опубликованы.</p>
-      <ul class="content-links">
-        <li><a class="section-link" href="{{ official_links.calendar }}">Календарь мероприятий РГЭУ (РИНХ)</a></li>
-      </ul>
-    </section>
-    <section class="section-card section-card--blue" aria-labelledby="home-about-title">
-      <h2 id="home-about-title">О факультете</h2>
-      <ul class="content-links home-about-links">
-        <li><a class="section-link" href="{{ about_url }}#history">История</a></li>
-        <li><a class="section-link" href="{{ about_url }}#departments-title">Кафедры</a></li>
-        <li><a class="section-link" href="{{ about_url }}#teachers">Преподаватели</a></li>
-        <li><a class="section-link" href="{{ about_url }}#achievements">Достижения</a></li>
-      </ul>
-    </section>
   </div>
 {% endblock %}

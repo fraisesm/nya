@@ -3,11 +3,10 @@
 {% block title %}{{ section.title }} — КТИиИБ РГЭУ (РИНХ){% endblock %}
 
 {% block content %}
-  <section class="section-page" aria-labelledby="section-title">
+  <section class="section-page section-page--{{ section.slug|default:'search' }}" aria-labelledby="section-title">
     <header class="section-intro">
       {% include "includes/breadcrumbs.html" with current_title=section.title parent_slug=section.parent_slug parent_label=section.parent_label only %}
       <h1 id="section-title">{{ section.title }}</h1>
-      {% block section_lead %}{% endblock %}
     </header>
     {% block section_content %}{% endblock %}
   </section>

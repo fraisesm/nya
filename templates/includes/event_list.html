@@ -1,0 +1,21 @@
+{% if entries %}
+  <ul class="section-records" data-reveal-children>
+    {% for event in entries %}
+      <li class="search-target" id="event-{{ event.pk }}">
+        <p>
+          <time datetime="{{ event.start|date:'Y-m-d' }}">{{ event.start|date:"j E Y" }}</time>
+          {% if event.end != event.start %}– <time datetime="{{ event.end|date:'Y-m-d' }}">{{ event.end|date:"j E Y" }}</time>{% endif %}
+          {% if event.time %} · {{ event.time }}{% endif %}
+        </p>
+        <h3>{{ event.title }}</h3>
+        {% if '/novosti.php?' in event.source_url %}
+          <a class="section-link" href="{{ event.source_url }}">Отчёт о мероприятии</a>
+        {% else %}
+          <a class="section-link" href="{{ event.source_url }}">Условия и место проведения</a>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p>Пока нет анонсов с подтверждённой датой.</p>
+{% endif %}

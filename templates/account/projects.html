@@ -1,0 +1,18 @@
+{% extends "account/base.html" %}
+{% block heading_actions %}
+  <a class="pill pill--primary" href="{% url 'new-faculty-project' %}">Новый проект</a>
+{% endblock %}
+{% block account_content %}
+  <div class="project-grid">
+    {% for project in project_page %}
+      <a class="account-panel account-service project-card" href="{% url 'faculty-project' project.pk %}">
+        <p class="account-meta">{{ project.get_kind_display }}</p>
+        <h2>{{ project.title }}</h2>
+        <p>{{ project.looking_for }}</p>
+      </a>
+    {% empty %}
+      <p class="account-panel project-empty">Открытых проектов пока нет. Если у тебя есть тема или идея, опубликуй её на доске.</p>
+    {% endfor %}
+  </div>
+  {% include "account/paging.html" with page=project_page param="page" only %}
+{% endblock %}

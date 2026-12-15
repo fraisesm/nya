@@ -1,0 +1,32 @@
+{% extends "account/base.html" %}
+{% block heading_actions %}
+  <form method="post" action="{% url 'account-logout' %}">
+    {% csrf_token %}<button class="pill" type="submit">Выйти</button>
+  </form>
+{% endblock %}
+{% block account_content %}
+  <div class="account-grid">
+    <a class="account-panel account-service" href="{% url 'faculty-projects' %}"><h2>Доска проектов</h2><p>Найти команду или опубликовать проект.</p></a>
+    <a class="account-panel account-service" href="{% url 'subscriptions' %}"><h2>Подписки</h2><p>События, документы и новости по выбранным темам.</p></a>
+    <a class="account-panel account-service" href="{% url 'admission-plan' %}"><h2>План поступления</h2><p>Избранные направления, список дел и вопросы.</p></a>
+    <a class="account-panel account-service" href="{% url 'suggestions' %}"><h2>Предложения по сайту</h2><p>Отправить идею и посмотреть ответ редакции.</p></a>
+  </div>
+  {% if projects or applications %}
+    <div class="account-grid">
+      {% if projects %}
+        <section class="account-panel"><h2>Мои проекты</h2>
+          <ul class="account-list">{% for project in projects %}
+            <li><a class="section-link" href="{% url 'faculty-project' project.pk %}">{{ project.title }}</a>{% if not project.is_open %} · приём закрыт{% endif %}</li>
+          {% endfor %}</ul>
+        </section>
+      {% endif %}
+      {% if applications %}
+        <section class="account-panel"><h2>Мои отклики</h2>
+          <ul class="account-list">{% for application in applications %}
+            <li><a class="section-link" href="{% url 'faculty-project' application.project_id %}">{{ application.project.title }}</a> · {% if application.response %}есть ответ{% else %}отправлен{% endif %}</li>
+          {% endfor %}</ul>
+        </section>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endblock %}

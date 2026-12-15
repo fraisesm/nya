@@ -9,7 +9,7 @@ from django.urls import reverse
 
 from faculty.resources import DEAN_OFFICE, OFFICIAL_LINKS
 
-from .models import Department, Document, NewsCategory, NewsPost
+from .models import Department, Document, NewsCategory, NewsPost, Program
 
 
 class SharedComponentsTests(TestCase):
@@ -71,19 +71,41 @@ class FacultyPagesTests(TestCase):
         for route, anchor in (
             ('students', 'student-schedule'),
             ('admissions', 'admission-process'),
-            ('students', 'student-documents'),
-            ('about', 'departments-title'),
-            ('about', 'history'),
-            ('about', 'teachers'),
-            ('about', 'achievements'),
         ):
             with self.subTest(route=route, anchor=anchor):
                 url = reverse(route)
                 self.assertContains(home, f'href="{url}#{anchor}"')
                 self.assertContains(self.client.get(url), f'id="{anchor}"')
         self.assertContains(self.client.get(reverse('students')), OFFICIAL_LINKS['schedule'])
-        self.assertContains(home, OFFICIAL_LINKS['calendar'])
-        self.assertContains(home, 'Новости пока не опубликованы.')
+        self.assertContains(home, f'href="{OFFICIAL_LINKS["schedule"]}"')
+        self.assertContains(home, 'href="/events/"')
+        self.assertContains(self.client.get(reverse('events')), OFFICIAL_LINKS['calendar'])
+        self.assertNotContains(home, 'Новости пока не опубликованы.')
+        for route in ('admission-documents', 'student-documents', 'history', 'departments', 'teachers', 'achievements'):
+            with self.subTest(route=route):
+                self.assertContains(home, f'href="{reverse(route)}"')
+                self.assertEqual(self.client.get(reverse(route)).status_code, 200)
+        self.assertContains(home, 'faculty/images/faculty-floor.jpg')
+        self.assertNotContains(home, 'rsue-campus-1938.jpg')
+        self.assertContains(self.client.get(reverse('history')), 'faculty/images/rsue-campus-1938.jpg')
+
+    def test_catalogue_distinguishes_empty_catalogue_from_empty_search(self):
+        route = reverse('directions')
+        empty_catalogue = self.client.get(route)
+        self.assertContains(empty_catalogue, OFFICIAL_LINKS['faculty_admissions'])
+        self.assertNotContains(empty_catalogue, 'class="catalog-form"')
+
+        department = Department.objects.create(name='Прикладная математика', is_published=True)
+        program = Program.objects.create(
+            department=department, title='Прикладная математика и информатика',
+            code='01.03.02', education_level=Program.EducationLevel.BACHELOR, is_published=True,
+        )
+        populated_catalogue = self.client.get(route)
+        self.assertContains(populated_catalogue, program.title)
+        self.assertContains(populated_catalogue, 'class="catalog-form"')
+        no_match = self.client.get(route, {'q': 'несуществующее направление'})
+        self.assertContains(no_match, 'По выбранным условиям направления не найдены.')
+        self.assertContains(no_match, 'class="catalog-form"')
 
     def test_a_published_document_remains_downloadable_in_its_section(self):
         document = Document.objects.create(
@@ -130,7 +152,7 @@ class NewsArchiveTests(TestCase):
                 category=cls.category,
                 status=NewsPost.Status.PUBLISHED,
             )
-            for day in range(1, 13)
+            for day in range(1, 16)
         ])
         cls.older_post = NewsPost.objects.create(
             title='Старый материал',
@@ -161,14 +183,14 @@ class NewsArchiveTests(TestCase):
         route = reverse('news')
         query = {'q': 'КОНФЕРЕНЦИЮ', 'year': '2025', 'category': str(self.category.pk), 'sort': 'oldest'}
         first = self.client.get(route, {**query, 'unused': 'ignore'})
-        self.assertEqual(list(first.context['news_posts']), self.posts[:10])
+        self.assertEqual(list(first.context['news_posts']), self.posts[:12])
         first_links = PaginationLinks()
         first_links.feed(first.content.decode())
         next_query = parse_qs(urlsplit(first_links.links['next']).query)
         self.assertEqual(next_query, {key: [value] for key, value in {**query, 'page': '2'}.items()})
 
         second = self.client.get(route + first_links.links['next'])
-        self.assertEqual(list(second.context['news_posts']), self.posts[10:])
+        self.assertEqual(list(second.context['news_posts']), self.posts[12:])
         second_links = PaginationLinks()
         second_links.feed(second.content.decode())
         previous_query = parse_qs(urlsplit(second_links.links['prev']).query)
@@ -184,6 +206,10 @@ class NewsArchiveTests(TestCase):
         self.assertNotContains(response, self.draft_category.name)
         self.assertNotContains(response, '<option value="2023">')
         self.assertEqual(self.client.get(reverse('news_detail', args=(self.draft.pk,))).status_code, 404)
+
+    def test_home_shows_the_twelve_latest_published_posts(self):
+        response = self.client.get(reverse('home'))
+        self.assertEqual(list(response.context['latest_news']), [self.uncategorized_post, *self.posts[:-12:-1]])
 
     def test_archive_search_in_title_and_summary(self):
         for query, post in (
@@ -225,7 +251,7 @@ class NewsArchiveTests(TestCase):
         response = self.client.get(reverse('news'), {'year': '2026'})
         self.assertEqual(list(response.context['news_posts']), [post])
 
-    def test_article_shows_category_and_safe_fallback_summary(self):
+    def test_article_shows_category_and_body_without_a_duplicate_intro(self):
         post = NewsPost.objects.create(
             title='Новость с фото',
             summary='   ',
@@ -237,14 +263,15 @@ class NewsArchiveTests(TestCase):
         )
         detail = self.client.get(reverse('news_detail', args=(post.pk,)))
         self.assertContains(detail, f'href="/news/?category={self.category.pk}">{self.category.name}')
-        self.assertContains(detail, '<p class="news-summary">Текст для аннотации &amp; детали.</p>')
+        self.assertNotContains(detail, 'class="news-summary"')
+        self.assertContains(detail, 'Текст для аннотации', count=1)
         self.assertContains(detail, 'alt="Преподаватель выступает перед студентами"')
         self.assertContains(detail, 'К списку новостей')
 
     def test_rendered_cards_do_not_load_each_category_separately(self):
         with CaptureQueriesContext(connection) as queries:
             response = self.client.get(reverse('news'))
-        self.assertEqual(len(response.context['news_posts']), 10)
+        self.assertEqual(len(response.context['news_posts']), 12)
         separate_category_queries = [
             query for query in queries if 'FROM "content_newscategory"' in query['sql']
         ]

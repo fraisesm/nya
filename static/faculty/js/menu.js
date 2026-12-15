@@ -6,7 +6,6 @@
   const searchInput = document.getElementById("header-query");
   const submenuToggles = nav.querySelectorAll(".subnav-toggle");
   const wideMenu = window.matchMedia("(min-width: 1024px)");
-  const wideSearch = window.matchMedia("(min-width: 768px)");
   let openSubmenu = null;
 
   function isExpanded(button) {
@@ -67,6 +66,7 @@
     setMenu(false);
     setSearch(shouldOpen);
     if (shouldOpen) searchInput.focus();
+    else searchToggle.focus();
   });
 
   nav.addEventListener("click", (event) => {
@@ -112,10 +112,4 @@
     }
   });
 
-  wideSearch.addEventListener("change", () => {
-    const focusInSearch = header.querySelector(".header-search").contains(document.activeElement);
-    setSearch(false);
-    if (!wideSearch.matches && focusInSearch) searchToggle.focus();
-    if (wideSearch.matches && document.activeElement === searchToggle) searchInput.focus();
-  });
 }

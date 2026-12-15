@@ -1,11 +1,16 @@
 {% extends "section.html" %}
 
-{% block section_lead %}
-  <p>Расписание занятий, документы и университетские сервисы для учёбы.</p>
-{% endblock %}
-
 {% block section_content %}
   <div class="section-grid">
+    <section class="section-card" id="student-documents-section" aria-labelledby="student-documents">
+      <h2 id="student-documents">Документы</h2>
+      {% if documents %}
+        {% include "includes/documents.html" %}
+      {% else %}
+        <p>Документы пока не опубликованы.</p>
+      {% endif %}
+    </section>
+
     <section class="section-card" aria-labelledby="student-schedule">
       <h2 id="student-schedule">Расписание</h2>
       <p>Откройте расписание РГЭУ (РИНХ) и найдите свою учебную группу.</p>
@@ -14,20 +19,21 @@
       </ul>
     </section>
 
-    <section class="section-card section-card--blue" aria-labelledby="student-documents">
-      <h2 id="student-documents">Документы</h2>
-      {% if documents %}{% include "includes/documents.html" %}{% endif %}
+    <section class="section-card" aria-labelledby="student-center-title">
+      <h2 id="student-center-title">Справки и заявления</h2>
+      <p>В «Моём МФЦ» можно запросить справку о месте или периоде обучения, справку-вызов и выписку из зачётной книжки.</p>
+      <p>В личном кабинете придёт справка с электронной подписью или уведомление о готовности бумажного экземпляра.</p>
       <ul class="content-links">
-        <li><a class="section-link" href="{{ official_links.student_documents }}">Документы для студентов на сайте университета</a></li>
-        <li><a class="section-link" href="{{ official_links.student_center }}">Студенческий МФЦ — справки и заявления</a></li>
+        <li><a class="section-link" href="https://mfc.rsue.ru/">Открыть «Мой МФЦ»</a></li>
       </ul>
     </section>
 
     <section class="section-card" aria-labelledby="student-resources">
-      <h2 id="student-resources">Полезные ресурсы</h2>
+      <h2 id="student-resources">Сервисы для учёбы</h2>
       <ul class="content-links">
         <li><a class="section-link" href="{{ official_links.library }}">Библиотека РГЭУ (РИНХ)</a></li>
         <li><a class="section-link" href="{{ official_links.student_portal }}">Портал возможностей студентов</a></li>
+        <li><a class="section-link" href="{{ official_links.faculty_community }}">Сообщество факультета ВКонтакте</a></li>
         <li><a class="section-link" href="{% url 'dean-office' %}">Деканат факультета</a></li>
       </ul>
     </section>
@@ -35,7 +41,7 @@
     <section class="section-card" aria-labelledby="student-notices-title">
       <h2 id="student-notices-title">Объявления</h2>
       <ul class="content-links">
-        <li><a class="section-link" href="{{ official_links.student_notices }}">Объявления для студентов РГЭУ (РИНХ)</a></li>
+        <li><a class="section-link" href="{% url 'news' %}">Новости и объявления факультета</a></li>
         <li><a class="section-link" href="{{ official_links.calendar }}">Календарь мероприятий университета</a></li>
       </ul>
     </section>

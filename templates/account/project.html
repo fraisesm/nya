@@ -1,0 +1,43 @@
+{% extends "account/base.html" %}
+{% block account_content %}
+  <section class="account-panel account-narrow">
+    <p class="account-meta">{{ project.get_kind_display }} · {% if project.is_open %}Принимаются отклики{% else %}Приём закрыт{% endif %}</p>
+    <h2>О проекте</h2>
+    <div class="account-copy">{{ project.description|linebreaks }}</div>
+    <h3>Кого ищут</h3><p>{{ project.looking_for }}</p>
+  </section>
+  {% if is_owner %}
+    <section class="account-panel account-narrow">
+      <h2>Отклики</h2>
+      {% if project.is_open %}
+        <form method="post" action="{% url 'close-faculty-project' project.pk %}">{% csrf_token %}<button class="pill" type="submit">Закрыть приём откликов</button></form>
+      {% endif %}
+      <ul class="account-list">
+        {% for item in applications %}
+          <li>
+            <strong>{{ item.applicant.get_username }}</strong> · <time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:'j E Y' }}</time>
+            <p>{{ item.message|linebreaksbr }}</p>
+            {% if item.response %}<p><strong>Твой ответ</strong> {{ item.response|linebreaksbr }}</p>{% endif %}
+            <a class="section-link" href="{% url 'reply-faculty-project' item.pk %}">{% if item.response %}Изменить ответ{% else %}Ответить{% endif %}</a>
+          </li>
+        {% empty %}<li>Откликов пока нет.</li>{% endfor %}
+      </ul>
+    </section>
+  {% elif application %}
+    <section class="account-panel account-narrow">
+      <h2>Твой отклик</h2><p>{{ application.message|linebreaksbr }}</p>
+      {% if application.response %}<h3>Ответ автора</h3><p>{{ application.response|linebreaksbr }}</p>
+      {% else %}<p>Ответа пока нет.</p>{% endif %}
+    </section>
+  {% elif request.user.is_authenticated %}
+    <section class="account-panel account-narrow">
+      <h2>Откликнуться</h2>
+      <form class="account-form" method="post" action="{% url 'apply-faculty-project' project.pk %}">
+        {% csrf_token %}{{ form.as_div }}
+        <button class="pill pill--primary" type="submit">Отправить отклик</button>
+      </form>
+    </section>
+  {% else %}
+    <a class="pill pill--primary" href="{% url 'account-login' %}?next={{ request.path|urlencode }}">Войти и откликнуться</a>
+  {% endif %}
+{% endblock %}

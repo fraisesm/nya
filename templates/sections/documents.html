@@ -1,0 +1,13 @@
+{% extends "section.html" %}
+
+{% block section_content %}
+  <section class="section-card" aria-labelledby="local-documents-title">
+    <h2 id="local-documents-title">Файлы для скачивания</h2>
+    {% if section.document_section == 'admissions' %}<p>Год приёмной кампании указан в названии файла.</p>{% endif %}
+    {% if documents %}
+      {% include "includes/documents.html" %}
+    {% else %}
+      <p>Документы пока не опубликованы.</p>
+    {% endif %}
+  </section>
+{% endblock %}
