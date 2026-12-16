@@ -62,11 +62,10 @@ class FacultyAssistantTests(TestCase):
         self.assertEqual(len(result['links']), 2)
 
     def test_assistant_introduces_itself_and_lists_faculty_sources(self):
-        for question in ('Кто ты?', 'Ты GigaChat?', 'Какая ты модель?'):
+        for question in ('Кто ты?', 'Ты GigaChat?', 'Какая ты модель?', 'А модель какая?'):
             with self.subTest(question=question):
                 identity = self.ask(question)
-                self.assertIn('Я ГигаЧат, помощник факультета КТиИБ.', identity['answer'])
-                self.assertIn('Модель GigaChat от Сбера к этому сайту пока не подключена.', identity['answer'])
+                self.assertEqual('Я ГигаЧат, помощник факультета КТиИБ.', identity['answer'])
         sources = self.ask('А на чём?', topic=identity['topic'])
         self.assertIn('опубликованные документы', sources['answer'])
         self.assertIn('/events/', [link['href'] for link in sources['links']])

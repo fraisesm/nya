@@ -1,0 +1,19 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+  {% if target %}<p>Пользователь: <strong>{{ target }}</strong></p>{% endif %}
+  {% if attempt_count %}
+    <p>Будут удалены попытки и сохранённые результаты. При следующем открытии тест начнётся заново.</p>
+    <p>Попыток к сбросу: <strong>{{ attempt_count }}</strong>.</p>
+    <form method="post">
+      {% csrf_token %}
+      <div class="submit-row">
+        <input type="submit" class="default" value="Подтвердить сброс">
+        <a href="{% url 'admin:content_quizattempt_changelist' %}">Отмена</a>
+      </div>
+    </form>
+  {% else %}
+    <p>Попыток для сброса нет.</p>
+    <a href="{% url 'admin:content_quizattempt_changelist' %}">К результатам теста</a>
+  {% endif %}
+{% endblock %}

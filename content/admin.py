@@ -2,15 +2,18 @@ from io import BytesIO
 
 from django import forms
 from django.contrib import admin, messages
+from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
 from django.db.models import Count, Q
 from django.forms.models import BaseInlineFormSet
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseBadRequest
+from django.shortcuts import get_object_or_404, redirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join
-from django.views.decorators.http import require_safe
+from django.views.decorators.http import require_http_methods, require_safe
 
 from .event_checklists import EventKind
 from .event_import import IMPORTED_FIELDS
@@ -18,7 +21,7 @@ from .flyers import FORMATS, PARTNER_LIMIT, flyer_partners, public_event_url, re
 from .mailing import queue_campaign, subscriber_profiles
 from .models import (
     ApplicantCampaign, CampaignDelivery, Department, Document, EventPartner, FacultyEvent, FacultyProject, FeedbackMessage,
-    NewsCategory, NewsPost, Program, QuizChoice, QuizDirection, QuizQuestion, QuizSettings, SiteSuggestion,
+    NewsCategory, NewsPost, Program, QuizAttempt, QuizChoice, QuizDirection, QuizQuestion, QuizSettings, SiteSuggestion,
 )
 from .search import filter_text
 
@@ -329,6 +332,75 @@ class QuizSettingsAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(QuizAttempt)
+class QuizAttemptAdmin(admin.ModelAdmin):
+    change_list_template = 'admin/quiz_results.html'
+    list_display = ('user', 'outcome', 'created_at', 'completed_at')
+    list_display_links = None
+    list_select_related = ('user',)
+    search_fields = ('user__username', 'user__email')
+    actions = None
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def get_list_display(self, request):
+        fields = super().get_list_display(request)
+        if self.has_delete_permission(request):
+            return (*fields, 'reset_user_link')
+        return fields
+
+    def changelist_view(self, request, extra_context=None):
+        return super().changelist_view(request, {
+            **(extra_context or {}), 'can_reset_quiz': self.has_delete_permission(request),
+        })
+
+    @admin.display(description='Результат')
+    def outcome(self, obj):
+        return (obj.result or {}).get('title') or 'В процессе'
+
+    @admin.display(description='Сброс')
+    def reset_user_link(self, obj):
+        url = reverse('admin:content_quizattempt_reset_user', args=(obj.user_id,), current_app=self.admin_site.name)
+        return format_html('<a href="{}" aria-label="Сбросить тест пользователя {}">Сбросить</a>', url, obj.user)
+
+    def get_urls(self):
+        reset = self.admin_site.admin_view(require_http_methods(['GET', 'POST'])(self.reset_results))
+        return [
+            path('reset/', reset, name='content_quizattempt_reset_all'),
+            path('reset/<int:user_id>/', reset, name='content_quizattempt_reset_user'),
+            *super().get_urls(),
+        ]
+
+    def reset_results(self, request, user_id=None):
+        if not (self.has_view_permission(request) and self.has_delete_permission(request)):
+            raise PermissionDenied
+
+        request.current_app = self.admin_site.name
+        attempts = self.get_queryset(request)
+        target = None
+        if user_id is not None:
+            target = get_object_or_404(get_user_model(), pk=user_id)
+            attempts = attempts.filter(user=target)
+
+        if request.method == 'POST':
+            with transaction.atomic():
+                self.log_deletions(request, attempts)
+                _, removed = attempts.delete()
+            self.message_user(request, f'Сброшено попыток: {removed.get(QuizAttempt._meta.label, 0)}.', messages.SUCCESS)
+            return redirect(reverse('admin:content_quizattempt_changelist', current_app=self.admin_site.name))
+
+        return TemplateResponse(request, 'admin/confirm_quiz_reset.html', {
+            **self.admin_site.each_context(request),
+            'title': 'Сбросить тест пользователя' if target else 'Сбросить тест у всех пользователей',
+            'target': target,
+            'attempt_count': attempts.count(),
+        })
 
 
 @admin.register(NewsPost)

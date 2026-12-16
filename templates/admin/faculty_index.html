@@ -21,6 +21,7 @@
               <li>
                 {% if entry.admin_url %}<a class="faculty-model-link" href="{{ entry.admin_url }}">{{ entry.name }}</a>
                 {% else %}<span>{{ entry.name }}</span>{% endif %}
+                {% if entry.new_metric.count %}<a class="faculty-new-count" href="{{ entry.new_metric.url }}" aria-label="{{ entry.new_metric.label }}: {{ entry.new_metric.count }}">Новых: {{ entry.new_metric.count }}</a>{% endif %}
                 {% if entry.add_url %}<a class="addlink" href="{{ entry.add_url }}" aria-label="Добавить запись в раздел «{{ entry.name }}»">{% translate 'Add' %}</a>{% endif %}
               </li>
             {% endfor %}

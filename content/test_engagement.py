@@ -1,4 +1,5 @@
 from datetime import timedelta
+from unittest.mock import patch
 from urllib.parse import urlsplit
 
 from django.contrib.auth import get_user_model
@@ -215,7 +216,9 @@ class QuizTests(TestCase):
         wrong = dict(answer)
         wrong[next(iter(wrong))] = 99999
         self.assertContains(self.client.post(url, wrong), 'Выбери один вариант')
-        self.assertRedirects(self.client.post(url, answer), url)
+        with patch('content.quiz.rng.choice', return_value='pi') as pick_result:
+            self.assertRedirects(self.client.post(url, answer), url)
+        pick_result.assert_called_once_with(('pi', 'ist'))
         attempt.refresh_from_db()
         self.assertEqual(attempt.result['title'], 'ПИ · Прикладная информатика')
         self.assertEqual(QuizDirection.objects.get(code='pri').title, 'ПРИ · Программная инженерия')
@@ -224,5 +227,15 @@ class QuizTests(TestCase):
         self.assertRedirects(self.client.get(route), url)
         self.assertNotContains(self.client.get(url), 'Пройти ещё раз')
         self.assertEqual(self.client.post(route).status_code, 405)
-        self.client.force_login(User.objects.create_user(username='another-player'))
+        other_player = User.objects.create_user(username='another-player')
+        self.client.force_login(other_player)
         self.assertEqual(self.client.get(url).status_code, 404)
+
+        other_attempt = QuizAttempt.objects.create(user=other_player, questions=attempt.questions)
+        other_url = reverse('faculty-quiz-attempt', args=[other_attempt.pk])
+        with patch('content.quiz.rng.choice', return_value='ist') as pick_result:
+            self.assertRedirects(self.client.post(other_url, answer), other_url)
+            self.assertRedirects(self.client.post(other_url, answer), other_url)
+        pick_result.assert_called_once_with(('pi', 'ist'))
+        other_attempt.refresh_from_db()
+        self.assertEqual(other_attempt.result['title'], QuizDirection.objects.get(code='ist').title)

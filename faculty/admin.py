@@ -10,7 +10,7 @@ CONTENT_SECTIONS = (
     ('Образование', ('Program', 'Department', 'Document')),
     ('Обратная связь', ('FeedbackMessage', 'SiteSuggestion')),
     ('Рассылки', ('ApplicantCampaign',)),
-    ('Профориентационный тест', ('QuizSettings', 'QuizDirection', 'QuizQuestion')),
+    ('Профориентационный тест', ('QuizSettings', 'QuizDirection', 'QuizQuestion', 'QuizAttempt')),
 )
 
 
@@ -25,7 +25,7 @@ class FacultyAdminSite(AdminSite):
     index_template = 'admin/faculty_index.html'
 
     def index(self, request, extra_context=None):
-        from content.models import FacultyEvent, FeedbackMessage, NewsPost
+        from content.models import FacultyEvent, FeedbackMessage, NewsPost, SiteSuggestion
 
         apps = self.get_app_list(request)
         models = {
@@ -42,6 +42,7 @@ class FacultyAdminSite(AdminSite):
         metrics = []
         counts = (
             (FeedbackMessage, 'Новые обращения', {'status': FeedbackMessage.Status.NEW}, {'status__exact': FeedbackMessage.Status.NEW}),
+            (SiteSuggestion, 'Новые предложения', {'status': SiteSuggestion.Status.NEW}, {'status__exact': SiteSuggestion.Status.NEW}),
             (NewsPost, 'Черновики новостей', {'status': NewsPost.Status.DRAFT}, {'status__exact': NewsPost.Status.DRAFT}),
             (FacultyEvent, 'Предстоящие события', {'end__gte': timezone.localdate(), 'status': FacultyEvent.Status.PUBLISHED},
              {'period': 'upcoming', 'status__exact': FacultyEvent.Status.PUBLISHED}),
@@ -50,11 +51,14 @@ class FacultyAdminSite(AdminSite):
             entry = models.get(model.__name__)
             if entry and entry['admin_url']:
                 queryset = self.get_model_admin(model).get_queryset(request)
-                metrics.append({
+                metric = {
                     'label': label,
                     'count': queryset.filter(**filters).count(),
                     'url': f"{entry['admin_url']}?{urlencode(query)}",
-                })
+                }
+                metrics.append(metric)
+                if model in (FeedbackMessage, SiteSuggestion):
+                    entry['new_metric'] = metric
 
         return super().index(request, {
             'faculty_sections': sections,

@@ -6,6 +6,7 @@ from django.db import transaction
 from content.event_import import update_imported_event
 from content.models import NewsCategory, NewsPost
 
+from .import_rectors_telegram import topic_for
 
 POSTS = (
     ('rsue_rector/6367', '2026-12-18T17:21:04+00:00', 'В РуКлабе разобрали схемы цифрового мошенничества',
@@ -32,18 +33,12 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
-        categories = {
-            channel: NewsCategory.objects.get_or_create(name=label)[0]
-            for channel, label in (
-                ('rsue_rector', 'Елена Макаренко · Telegram'),
-                ('rsue_rinh', 'РГЭУ (РИНХ) · Telegram'),
-            )
-        }
         news_count = event_count = 0
         for path, stamp, title, summary, event_day in POSTS:
             source = f'https://t.me/{path}'
+            category, _ = NewsCategory.objects.get_or_create(name=topic_for(title))
             _, added = NewsPost.objects.get_or_create(source_url=source, defaults={
-                'title': title, 'body': summary, 'category': categories[path.split('/')[0]],
+                'title': title, 'body': summary, 'category': category,
                 'status': NewsPost.Status.PUBLISHED, 'published_at': datetime.fromisoformat(stamp),
             })
             news_count += int(added)

@@ -5,13 +5,21 @@
   </form>
 {% endblock %}
 {% block account_content %}
+  <details class="account-panel account-guide">
+    <summary>Впервые в кабинете? С чего начать</summary>
+    <ol>
+      <li>Заполни <a href="{% url 'account-profile' %}">профиль</a> и выбери, какие уведомления получать в <a href="{% url 'subscriptions' %}">подписках</a>.</li>
+      <li>Открой <a href="{% url 'events' %}">афишу</a> и нажми «Отслеживать» в карточке. Дату и статус можно проверить в <a href="{% url 'watched-events' %}">моих событиях</a>.</li>
+      <li>Если выбираешь направление, пройди <a href="{% url 'faculty-quiz' %}">профориентационный тест</a> и сохрани варианты в <a href="{% url 'admission-plan' %}">плане поступления</a>. Если ищешь команду, загляни на <a href="{% url 'faculty-projects' %}">доску проектов</a>.</li>
+    </ol>
+  </details>
   <div class="account-grid account-shortcuts">
     <a class="account-panel account-service" href="{% url 'account-profile' %}">{% include 'account/service_icon.html' with icon='profile' only %}<div><h2>Профиль</h2><p>{{ profile.full_name|default:'Заполнить ФИО и контактную почту' }}</p></div></a>
     <a class="account-panel account-service" href="{% url 'watched-events' %}">{% include 'account/service_icon.html' with icon='calendar' only %}<div><h2>Мои события</h2><p>Даты и статус отслеживаемых мероприятий.</p></div></a>
     {% if user.is_staff and perms.content.change_facultyevent %}
       <a class="account-panel account-service" href="{% url 'admin:content_facultyevent_changelist' %}">{% include 'account/service_icon.html' with icon='edit' only %}<div><h2>Управление событиями</h2><p>Афиша, черновики и данные импорта.</p></div></a>
     {% endif %}
-    <a class="account-panel account-service" href="{% url 'faculty-quiz' %}">{% include 'account/service_icon.html' with icon='quiz' only %}<div><h2>Профориентационный тест</h2><p>Подбери направление подготовки.</p></div></a>
+    <a class="account-panel account-service" href="{% url 'faculty-quiz' %}">{% include 'account/service_icon.html' with icon='quiz' only %}<div><h2>Профориентационный тест</h2><p>Ответь на вопросы и узнай, какое направление выпадет.</p></div></a>
     <a class="account-panel account-service" href="{% url 'faculty-projects' %}">{% include 'account/service_icon.html' with icon='projects' only %}<div><h2>Доска проектов</h2><p>Найти команду или опубликовать проект.</p></div></a>
     <a class="account-panel account-service" href="{% url 'subscriptions' %}">{% include 'account/service_icon.html' with icon='bell' only %}<div><h2>Подписки</h2><p>События, документы и новости по выбранным темам.</p></div></a>
     <a class="account-panel account-service" href="{% url 'admission-plan' %}">{% include 'account/service_icon.html' with icon='plan' only %}<div><h2>План поступления</h2><p>Избранные направления, список дел и вопросы.</p></div></a>

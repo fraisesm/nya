@@ -214,7 +214,11 @@
 .quiz-fields[hidden] { display: none; }
 #quiz-fallback[hidden] + .quiz-submit-fallback, .quiz-question[hidden] { display: none; }
 .quiz-pagination { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.quiz-page-number { color: var(--muted); font-size: .88rem; }
+.quiz-page-number { margin: 0; color: var(--muted); font-size: .88rem; scroll-margin-top: 16px; }
+.account-guide { padding: 12px 16px; }
+.account-guide summary { cursor: pointer; font-weight: 650; }
+.account-guide ol { display: grid; gap: 6px; margin: 10px 0 0; padding-inline-start: 1.35rem; }
+.account-guide a { color: var(--accent); text-decoration: underline; text-underline-offset: .15em; }
 .quiz-progress { display: grid; gap: 4px; color: var(--accent); font-size: .88rem; font-weight: 630; }
 .quiz-progress progress { width: 100%; height: 8px; accent-color: var(--accent); }
 .quiz-question { margin: 0; padding: 12px; min-width: 0; border: 1px solid var(--line); border-radius: 14px; }

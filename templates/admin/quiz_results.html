@@ -1,0 +1,8 @@
+{% extends "admin/change_list.html" %}
+
+{% block object-tools-items %}
+  {% if can_reset_quiz %}
+    <li><a href="{% url 'admin:content_quizattempt_reset_all' %}">Сбросить у всех</a></li>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

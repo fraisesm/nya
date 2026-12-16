@@ -34,7 +34,10 @@ export function QuizQuestions({ questions, fallback }) {
   const focusPage = useRef(false);
 
   useLayoutEffect(() => {
-    if (focusPage.current) pageNumber.current.focus();
+    if (!focusPage.current) return;
+    focusPage.current = false;
+    pageNumber.current.focus({ preventScroll: true });
+    pageNumber.current.scrollIntoView({ block: 'start', behavior: 'instant' });
   }, [page]);
 
   useLayoutEffect(() => {
@@ -65,6 +68,7 @@ export function QuizQuestions({ questions, fallback }) {
 
   return (
     <div className="quiz-fields">
+      {pageCount > 1 && <p className="quiz-page-number" ref={pageNumber} tabIndex={-1}>Страница {page + 1} из {pageCount}</p>}
       <label className="quiz-progress">
         Ответы {answered.size} из {questions.length}
         <progress value={answered.size} max={questions.length} />
@@ -88,7 +92,6 @@ export function QuizQuestions({ questions, fallback }) {
         {page < pageCount - 1
           ? <button className="pill pill--primary" type="button" onClick={event => changePage(page + 1, event)}>Далее</button>
           : <button className="pill pill--primary" type="submit">Узнать результат</button>}
-        {pageCount > 1 && <span className="quiz-page-number" ref={pageNumber} tabIndex={-1}>Страница {page + 1} из {pageCount}</span>}
       </div>
     </div>
   );

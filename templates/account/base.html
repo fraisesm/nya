@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}{{ title }} — КТиИБ РГЭУ (РИНХ){% endblock %}
-{% block page_styles %}<link rel="stylesheet" href="{% static 'faculty/css/account.css' %}?v=6">{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{% static 'faculty/css/account.css' %}?v=7">{% endblock %}
 {% block content %}
   <div class="account-page">
     {% if request.user.is_authenticated and request.resolver_match.url_name != 'faculty-projects' %}

@@ -211,6 +211,15 @@ body, body.login { background: var(--faculty-canvas); }
 
 .faculty-model-link { font-weight: 650; }
 .faculty-admin-section .addlink { flex: none; font-size: .8125rem; }
+.faculty-new-count {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--selected-row);
+  font-size: .75rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
 .faculty-metrics a:hover { background: var(--selected-bg); }
 :is(a, button, input, select, textarea, summary):focus-visible {
   outline: 2px solid var(--faculty-focus);

@@ -1,4 +1,4 @@
-from collections import Counter, defaultdict
+from collections import defaultdict
 from random import SystemRandom
 
 from django.contrib import messages
@@ -8,10 +8,10 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
-from .models import QuizAttempt, QuizChoice, QuizQuestion, QuizSettings
+from .models import QuizAttempt, QuizChoice, QuizDirection, QuizQuestion, QuizSettings
 
 
-REQUIRED_CODES = {'pi', 'ist'}
+RESULT_CODES = ('pi', 'ist')
 rng = SystemRandom()
 
 
@@ -30,7 +30,7 @@ def random_questions(optional_count):
                 groups[question.required_for.code].append(question)
         else:
             optional.append(question)
-    if not REQUIRED_CODES.issubset(groups):
+    if not set(RESULT_CODES).issubset(groups):
         return []
     selected = [rng.choice(group) for group in groups.values()]
     selected.extend(rng.sample(optional, min(optional_count, len(optional))))
@@ -45,6 +45,18 @@ def random_questions(optional_count):
             for choice in choices
         ]})
     return snapshot
+
+
+def random_result(questions):
+    results = {
+        choice['code']: {'title': choice['title'], 'description': choice['description']}
+        for question in questions for choice in question['choices'] if choice['code'] in RESULT_CODES
+    }
+    missing = set(RESULT_CODES) - results.keys()
+    for direction in QuizDirection.objects.filter(code__in=missing):
+        results[direction.code] = {'title': direction.title, 'description': direction.description}
+    if all(code in results for code in RESULT_CODES):
+        return results[rng.choice(RESULT_CODES)]
 
 
 @login_required
@@ -83,15 +95,13 @@ def quiz_attempt(request, pk):
         if attempt.completed_at:
             return redirect('faculty-quiz-attempt', pk=pk)
         if len(answers) == len(attempt.questions):
-            scores = Counter()
-            for choice in answers:
-                scores[choice['code']] += choice['points']
-            winner = rng.choice([code for code, points in scores.items() if points == max(scores.values())])
-            answer = next(choice for choice in answers if choice['code'] == winner)
-            result = {key: answer[key] for key in ('title', 'description')}
-            QuizAttempt.objects.filter(pk=pk, completed_at__isnull=True).update(result=result, completed_at=timezone.now())
-            return redirect('faculty-quiz-attempt', pk=pk)
-        messages.error(request, 'Выбери один вариант в каждом вопросе.')
+            result = random_result(attempt.questions)
+            if result:
+                QuizAttempt.objects.filter(pk=pk, completed_at__isnull=True).update(result=result, completed_at=timezone.now())
+                return redirect('faculty-quiz-attempt', pk=pk)
+            messages.error(request, 'Не удалось сохранить результат. Попробуй позже.')
+        else:
+            messages.error(request, 'Выбери один вариант в каждом вопросе.')
     return render(request, 'account/quiz_attempt.html', {
         'title': config.title if config else QuizSettings.DEFAULT_TITLE, 'attempt': attempt, 'questions': public_questions,
     })

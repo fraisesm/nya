@@ -1,13 +1,15 @@
 import json
-from io import StringIO
+from io import BytesIO, StringIO
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from urllib.parse import parse_qs
 
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
+from PIL import Image
 
-from .models import NewsPost
+from .models import NewsCategory, NewsPost
 
 
 MODULE = 'content.management.commands.import_faculty_news'
@@ -35,6 +37,32 @@ class NewsImportTests(TestCase):
         post.refresh_from_db()
         self.assertEqual(post.title, 'Заголовок редактора')
         self.assertEqual(NewsPost.objects.count(), 1)
+
+    def test_telegram_backfill_saves_cover_and_replaces_source_category(self):
+        published = timezone.now().isoformat()
+        category = NewsCategory.objects.create(name='РГЭУ (РИНХ) · Telegram')
+        post = NewsPost.objects.create(source_url='https://t.me/rsue_rinh/17', title='Лекция о цифровой безопасности',
+                                       body='Редакторский текст', category=category)
+        archive = f'''<div data-post="rsue_rinh/17">
+          <a style="background-image:url('https://cdn4.telesco.pe/file/cover.jpg')"></a>
+          <div class="tgme_widget_message_text">Лекция о цифровой безопасности</div>
+          <time datetime="{published}"></time></div>'''.encode()
+        feed = archive.replace(b'rsue_rinh/17', b'rsue_rector/27')
+        picture = BytesIO()
+        Image.new('RGB', (12, 12)).save(picture, format='JPEG')
+        responses = {
+            'https://t.me/s/rsue_rector': feed,
+            'https://t.me/s/rsue_rinh?before=18': archive,
+            'https://cdn4.telesco.pe/file/cover.jpg': picture.getvalue(),
+        }
+        with TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
+            with patch('content.management.commands.import_rectors_telegram.fetch', side_effect=lambda url, **kw: responses[url]):
+                call_command('import_rectors_telegram', backfill=True, stdout=StringIO())
+            post.refresh_from_db()
+            self.assertTrue(post.photo.name.endswith('.webp'))
+            self.assertTrue(post.photo.storage.exists(post.photo.name))
+        self.assertEqual(post.body, 'Редакторский текст')
+        self.assertEqual(post.category.name, 'Наука и ИТ')
 
     def test_rsue_filters_article_text_and_preserves_existing_post(self):
         pages = {
