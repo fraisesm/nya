@@ -86,7 +86,7 @@
   right: max(16px, env(safe-area-inset-right));
   bottom: calc(max(16px, env(safe-area-inset-bottom)) + 54px);
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   width: min(25rem, calc(100% - 32px));
   height: min(32rem, calc(100dvh - 82px));
   border: 1px solid var(--line);
@@ -107,13 +107,16 @@
 }
 .assistant-header h2 { font-size: 1rem; line-height: 1.25; }
 .assistant-close { font-size: 1.5rem; }
+.assistant-thread {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
 .assistant-history {
   display: grid;
   align-content: start;
   gap: 10px;
   padding: 16px;
-  overflow: auto;
-  overscroll-behavior: contain;
 }
 .assistant-examples { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; }
 .assistant-examples .pill { font-size: 0.875rem; }
@@ -143,7 +146,6 @@
   gap: 8px;
   padding: 12px;
   border-top: 1px solid var(--line);
-  margin-top: 14px;
 }
 .assistant-form input {
   min-width: 0;
@@ -156,6 +158,27 @@
   font: inherit;
 }
 .assistant-form input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+@media (max-width: 640px), (pointer: coarse) and (max-height: 600px) {
+  .assistant-launch.pill[aria-expanded="true"] { visibility: hidden; }
+  .assistant-panel {
+    --assistant-bottom-gap: max(8px, env(safe-area-inset-bottom));
+    right: max(8px, env(safe-area-inset-right));
+    bottom: calc(var(--assistant-viewport-bottom, 0px) + var(--assistant-bottom-gap));
+    width: min(25rem, calc(100% - max(8px, env(safe-area-inset-left)) - max(8px, env(safe-area-inset-right))));
+    height: min(32rem, calc(var(--assistant-viewport-height, 100dvh) - var(--assistant-bottom-gap) - 8px));
+  }
+  .assistant-header, .assistant-form { padding: 8px 10px; }
+  .assistant-history { padding: 10px; }
+  .assistant-examples {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    padding: 0 10px 10px;
+  }
+  .assistant-examples .pill { flex: none; min-height: 40px; white-space: nowrap; }
+  .assistant-form input { font-size: 16px; }
+}
 
 .program-finder { display: grid; gap: 12px; }
 .program-levels { display: flex; flex-wrap: wrap; gap: 8px; }

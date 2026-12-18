@@ -10,21 +10,23 @@
     <h2 id="assistant-title">Помощник факультета</h2>
     <button class="assistant-close header-button" type="button" aria-label="Свернуть чат" title="Свернуть чат">×</button>
   </header>
-  <div class="assistant-history" role="log" aria-label="Переписка">
-    <div class="assistant-message"><p>Привет! Я ГигаЧат, помощник факультета КТиИБ. Подскажу, где найти программу, документы, контакты или ближайшее событие.</p></div>
-  </div>
-  <div class="assistant-examples" aria-label="Популярные вопросы">
-    <button class="pill" type="button" data-assistant-question="Какие документы нужны для поступления?">Документы для поступления</button>
-    <button class="pill" type="button" data-assistant-question="Где взять справку об обучении?">Справка об обучении</button>
-    <button class="pill" type="button" data-assistant-question="Как узнать расписание?">Расписание</button>
-    <button class="pill" type="button" data-assistant-question="Когда день открытых дверей?">День открытых дверей</button>
-    <button class="pill" type="button" data-assistant-question="Кто ты?">О помощнике</button>
+  <div class="assistant-thread">
+    <div class="assistant-history" role="log" aria-label="Переписка">
+      <div class="assistant-message"><p>Привет! Я ГигаЧат, помощник факультета КТиИБ. Подскажу, где найти программу, документы, контакты или ближайшее событие.</p></div>
+    </div>
+    <div class="assistant-examples" aria-label="Популярные вопросы">
+      <button class="pill" type="button" data-assistant-question="Какие документы нужны для поступления?">Документы для поступления</button>
+      <button class="pill" type="button" data-assistant-question="Где взять справку об обучении?">Справка об обучении</button>
+      <button class="pill" type="button" data-assistant-question="Как узнать расписание?">Расписание</button>
+      <button class="pill" type="button" data-assistant-question="Когда день открытых дверей?">День открытых дверей</button>
+      <button class="pill" type="button" data-assistant-question="Кто ты?">О помощнике</button>
+    </div>
   </div>
   <form class="assistant-form" method="post" action="{% url 'faculty-assistant' %}">
     {% csrf_token %}
     <input type="hidden" name="page" value="{{ request.resolver_match.url_name }}">
     <label class="visually-hidden" for="assistant-question">Твой вопрос</label>
-    <input id="assistant-question" name="question" type="text" maxlength="400" placeholder="Напиши вопрос" required>
+    <input id="assistant-question" name="question" type="text" maxlength="400" placeholder="Напиши вопрос" autocomplete="off" enterkeyhint="send" required>
     <button class="pill pill--primary" type="submit">Спросить</button>
   </form>
 </aside>

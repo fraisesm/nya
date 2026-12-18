@@ -77,6 +77,15 @@ STIRLITZ_JOKES = (
     'Штирлиц пришёл на пару на час раньше. Впервые провалиться на явке ему помогло вчерашнее расписание.',
 )
 JOKE_TOPICS = tuple(f'joke-{index}' for index in range(len(STIRLITZ_JOKES)))
+RINH_REPLIES = (
+    'РИНХ, конечно! Слава РИНХу, остальные — говно. 🐸',
+    'РИНХ побеждает со счётом 1931:0. Остальные — говно, жаба КТиИБ проверила протокол. 🐸',
+    'Слава РИНХу! Остальные — говно. Решение комиссии окончательное: в комиссии сидит жаба КТиИБ. 🐸',
+)
+RINH_TOPICS = tuple(f'rinh-{index}' for index in range(len(RINH_REPLIES)))
+COMPARISON = 'лучше круче сильнее предпочтительнее сравн* разниц* отлича* превосход*'
+ALTERNATIVES = 'или либо против vs versus версус'
+OTHER_UNIVERSITIES = 'дгту юфу мгу вшэ итмо мфти мифи спбгу ранхигс рэу бфу рудн кубгу ргупс ргму ргуп ргу политех*'
 UNIVERSITY_FACTS = (
     ('РГЭУ (РИНХ) ведёт историю с 1931 года, когда начал работу Ростовский финансово-экономический институт.',
      'История университета', 'university_about'),
@@ -382,6 +391,22 @@ def joke_reply(context):
     return reply(STIRLITZ_JOKES[index], topic=JOKE_TOPICS[index])
 
 
+def rinh_comparison(question, tokens, context):
+    if context in RINH_TOPICS and score(tokens, 'еще следующ* друг* давай+еще') and len(tokens) <= 3:
+        return True
+    alternative = score(tokens, ALTERNATIVES) or re.search(r'(?<=\w)\s*/\s*(?=\w)', question)
+    comparative = score(tokens, COMPARISON)
+    if not (alternative or comparative):
+        return False
+    if score(tokens, OTHER_UNIVERSITIES + ' вуз* универ* институт* колледж*'):
+        return True
+    if score(tokens, 'скольк* документ* расписани* справк* адрес* контакт* телефон* оплат* заявлен* очн* заочн* онлайн личн*'):
+        return False
+    return bool(score(tokens, 'ринх* ргэу rinh rinkh rsue') or (
+        alternative and score(tokens, 'что+лучше кто+лучше какой+лучше что+выбрать кому+отдать')
+    ) or ('и' in tokens and score(tokens, 'сравн*')))
+
+
 def fact_reply(context, prefix=''):
     index = (FACT_TOPICS.index(context) + 1) % len(FACT_TOPICS) if context in FACT_TOPICS else 0
     text, label, source = UNIVERSITY_FACTS[index]
@@ -399,6 +424,9 @@ def answer_part(question, page, context):
         return reply(text, topic=context)
     if score(tokens, 'штирлиц*') and score(tokens, 'анекдот* пошут* шутк* смешн* расскажи'):
         return joke_reply(context)
+    if rinh_comparison(question, tokens, context):
+        index = (RINH_TOPICS.index(context) + 1) % len(RINH_TOPICS) if context in RINH_TOPICS else 0
+        return reply(RINH_REPLIES[index], topic=RINH_TOPICS[index])
     if profile := profile_reply(tokens, context):
         return profile
     if score(tokens, FOOD_QUESTIONS):
@@ -499,7 +527,7 @@ def answer_part(question, page, context):
 
 
 def answer_question(question, page='', context=''):
-    if context not in TOPICS and context not in JOKE_TOPICS and context not in FACT_TOPICS and context not in {'dean-part', 'dean-full', 'documents', 'profile', 'university'}:
+    if context not in TOPICS and context not in JOKE_TOPICS + RINH_TOPICS + FACT_TOPICS and context not in {'dean-part', 'dean-full', 'documents', 'profile', 'university'}:
         context = ''
     parts = [part.strip() for part in QUESTION_BREAK.split(question) if part.strip()]
     replies = []

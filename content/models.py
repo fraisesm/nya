@@ -547,7 +547,7 @@ class QuizAttempt(models.Model):
 
     class Meta:
         verbose_name = 'Попытка теста'
-        verbose_name_plural = 'Результаты теста'
+        verbose_name_plural = 'Попытки и сброс теста'
         ordering = ('-pk',)
         constraints = [models.UniqueConstraint(fields=('user',), condition=models.Q(started_automatically=True),
                                                name='unique_automatic_quiz_attempt')]

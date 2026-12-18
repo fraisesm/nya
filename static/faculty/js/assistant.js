@@ -6,14 +6,26 @@
     const form = panel.querySelector(".assistant-form");
     const input = form.elements.question;
     const submit = form.querySelector('button[type="submit"]');
+    const thread = panel.querySelector(".assistant-thread");
     const history = panel.querySelector(".assistant-history");
     const examples = panel.querySelector(".assistant-examples");
+    const viewport = window.visualViewport;
     let topic = "";
+
+    function syncViewport() {
+      if (!viewport || panel.hidden) return;
+      const bottom = Math.max(0, document.documentElement.clientHeight - viewport.height - viewport.offsetTop);
+      const followLatest = thread.scrollHeight - thread.clientHeight - thread.scrollTop < 24;
+      panel.style.setProperty("--assistant-viewport-height", `${viewport.height}px`);
+      panel.style.setProperty("--assistant-viewport-bottom", `${bottom}px`);
+      if (followLatest && examples.hidden) thread.scrollTop = thread.scrollHeight;
+    }
 
     function setOpen(open) {
       panel.hidden = !open;
       launch.setAttribute("aria-expanded", String(open));
-      (open ? close : launch).focus();
+      if (open) syncViewport();
+      (open ? close : launch).focus({ preventScroll: true });
     }
 
     function addMessage(text, visitor = false) {
@@ -23,11 +35,13 @@
       body.textContent = text;
       message.append(body);
       history.append(message);
-      history.scrollTop = history.scrollHeight;
+      thread.scrollTop = thread.scrollHeight;
       return message;
     }
 
     launch.hidden = false;
+    viewport?.addEventListener("resize", syncViewport);
+    viewport?.addEventListener("scroll", syncViewport);
     launch.addEventListener("click", () => setOpen(panel.hidden));
     close.addEventListener("click", () => setOpen(false));
     panel.addEventListener("keydown", (event) => {
@@ -54,7 +68,6 @@
       if (topic) fields.set("topic", topic);
       input.value = "";
       submit.disabled = true;
-      if (!panel.hidden) input.focus({ preventScroll: true });
       examples.hidden = true;
       addMessage(question, true);
 
@@ -77,7 +90,7 @@
           details.append(label, buildLinks(sources));
           message.append(details);
         }
-        history.scrollTop = history.scrollHeight;
+        thread.scrollTop = thread.scrollHeight;
       } catch {
         addMessage("Не удалось получить ответ. Попробуй ещё раз.");
         if (!input.value) input.value = question;

@@ -31,6 +31,20 @@ class FacultyAssistantTests(TestCase):
     def ask(self, question, **context):
         return self.client.post(reverse('faculty-assistant'), {'question': question, **context}).json()
 
+    def test_comparison_easter_egg_works_beyond_a_single_university(self):
+        cases = ('РИНХ или ДГТУ?', 'ЮФУ vs РГЭУ', 'МГУ или ВШЭ?', 'РИНХ / Неизвестный вуз',
+                 'Сравни РИНХ и что угодно', 'Что лучше, Python или Java?', 'Сравни красное и синее')
+        for question in cases:
+            with self.subTest(question=question):
+                result = self.ask(question)
+                self.assertEqual(result['topic'], 'rinh-0')
+                self.assertIn('РИНХ', result['answer'])
+                self.assertIn('говно', result['answer'])
+        self.assertEqual(self.ask('А ещё?', topic='rinh-0')['topic'], 'rinh-1')
+        self.assertEqual(self.ask('Что такое РИНХ?')['topic'], 'university')
+        self.assertIn('/admissions/#admission-documents', [link['href'] for link in
+                      self.ask('Какие документы для поступления в РИНХ, онлайн или лично?')['links']])
+
     def test_jokes_about_stirlitz_rotate_when_asked_for_another(self):
         first = self.ask('Расскажи анекдтоты про Штирлица')
         second = self.ask('Ещё один', topic=first['topic'])
