@@ -9,9 +9,11 @@ from django.utils import timezone
 from django.views.generic import DetailView, FormView, ListView, TemplateView
 from django.views.decorators.http import require_POST
 
-from faculty.resources import OFFICIAL_LINKS
+from faculty.resources import FACULTY_TEACHERS, OFFICIAL_LINKS, PROGRAM_TEACHERS
 
 from .assistant import answer_question
+from .assistant_log import record_question
+from .flyers import flyer_partners
 from .forms import FeedbackForm, NewsFilterForm, ProgramFilterForm, SearchForm
 from .home import event_details, home_data
 from .models import AdmissionPlan, Department, Document, EventWatch, FacultyEvent, NewsPost, Program
@@ -27,7 +29,9 @@ def faculty_assistant(request):
     question = request.POST.get('question', '').strip()
     if not question or len(question) > 400:
         return JsonResponse({'answer': 'Введи вопрос длиной от 1 до 400 символов.'}, status=400)
-    return JsonResponse(answer_question(question, request.POST.get('page', ''), request.POST.get('topic', '')))
+    answer = answer_question(question, request.POST.get('page', ''), request.POST.get('topic', ''))
+    record_question(question, answer['topic'])
+    return JsonResponse(answer)
 
 
 class SectionView(TemplateView):
@@ -41,6 +45,9 @@ class SectionView(TemplateView):
             context.update(self.get_catalog_context())
         elif slug in Document.Section.values:
             context['documents'] = Document.objects.filter(section=slug, is_published=True)
+        if slug == 'teachers':
+            context['faculty_teachers'] = FACULTY_TEACHERS
+            context['program_teachers'] = PROGRAM_TEACHERS
         if section := context['section'].get('document_section'):
             context['documents'] = Document.objects.filter(section=section, is_published=True)
         keywords = {
@@ -93,7 +100,7 @@ class SectionView(TemplateView):
             programs = programs.filter(department=department)
 
         context.update(
-            programs=filter_text(programs, query, 'title', 'code'),
+            programs=filter_text(programs, query, 'title', 'code', 'profiles', 'description'),
             active_query=query,
             active_level=Program.EducationLevel(level).label if level else '',
             active_department=department,
@@ -122,7 +129,7 @@ class SearchView(TemplateView):
                     Department.objects.filter(is_published=True), query, 'name', 'description'
                 ),
                 programs=filter_text(
-                    Program.objects.filter(is_published=True), query, 'title', 'code', 'description'
+                    Program.objects.filter(is_published=True), query, 'title', 'code', 'description', 'profiles'
                 ),
                 documents=filter_text(
                     Document.objects.filter(is_published=True, section__in=Document.Section.values),
@@ -230,6 +237,7 @@ class EventDetailView(DetailView):
         return super().get_context_data(
             section={'slug': 'event-detail', 'title': event.title, 'parent_slug': 'events', 'parent_label': 'События'},
             event_description=description,
+            event_partners=flyer_partners(event),
             official_event_source=source,
             event_kind=event.event_kind,
             checklist=event.checklist,

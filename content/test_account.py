@@ -33,6 +33,20 @@ class AccountWorkflowsTests(TestCase):
         self.assertRedirects(self.client.post(reverse('account-logout')), reverse('home'))
         self.assertRedirects(self.client.get(reverse('account')), '/account/login/?next=/account/')
 
+    def test_registration_choices_are_limited_to_students_and_applicants(self):
+        registration = reverse('account-register')
+        form = self.client.get(registration).context['form']
+        self.assertEqual(list(form.fields['role'].choices), [
+            ('', 'Выбери'), ('applicant', 'Абитуриент'), ('student', 'Студент'),
+        ])
+        for role in ('other', 'editor'):
+            response = self.client.post(registration, {
+                'username': 'new-member', 'password1': 'Forest-Harbor_2880', 'password2': 'Forest-Harbor_2880',
+                'first_name': 'Алексей', 'last_name': 'Иванов', 'role': role, 'email': 'new-member@example.com',
+            })
+            self.assertEqual(response.context['form'].errors.as_data()['role'][0].code, 'invalid_choice')
+        self.assertFalse(get_user_model().objects.filter(username='new-member').exists())
+
     def test_project_workflow_and_private_replies(self):
         self.client.force_login(self.owner)
         response = self.client.post(reverse('new-faculty-project'), {

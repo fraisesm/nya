@@ -110,16 +110,36 @@
     <section class="section-card" id="teachers" aria-labelledby="teachers-title">
       <h2 id="teachers-title">Преподаватели</h2>
       <p>Декан факультета — {{ dean_office.name }}, доктор экономических наук, профессор.</p>
-      <p>Учебную и научную работу по направлениям координируют заведующие профильными кафедрами.</p>
-      {% if about_topic %}<ul class="section-records">
-        <li><strong>С. М. Щербаков</strong> — информационные системы и прикладная информатика.</li>
-        <li><strong>Ю. Г. Чернышова</strong> — прикладная математика и технологии искусственного интеллекта.</li>
-        <li><strong>Е. В. Ефимова</strong> — информационные технологии и программирование.</li>
-        <li><strong>Ю. В. Радченко</strong> — информационная безопасность.</li>
-      </ul>{% else %}<p><a class="section-link" href="{% url 'teachers' %}">Руководители кафедр</a></p>{% endif %}
+      {% if about_topic %}
+        <ul class="section-records">
+          {% for department, name, position, source in faculty_teachers %}
+            <li>
+              <h3>{{ name }}</h3>
+              <p>{{ position }} <a class="section-link" href="{{ source }}">{{ department }}</a></p>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p><a class="section-link" href="{% url 'teachers' %}">Руководители кафедр и преподаватели программ</a></p>
+      {% endif %}
       <p>По учебным вопросам студенты могут обратиться к своему куратору или в деканат очного или заочного отделения.</p>
       <p><a class="section-link" href="{% url 'contacts' %}#deans-office">Контакты деканата</a></p>
     </section>
+    {% endif %}
+
+    {% if about_topic == 'teachers' %}
+      <section class="section-card section-card--blue" aria-labelledby="program-teachers-title">
+        <h2 id="program-teachers-title">Кто ведёт занятия</h2>
+        <ul class="section-records">
+          {% for program, assignment, source in program_teachers %}
+            <li>
+              <h3>{{ program }}</h3>
+              <p>{{ assignment }} <a class="section-link" href="{{ source }}">Состав преподавателей программы</a></p>
+            </li>
+          {% endfor %}
+        </ul>
+        <p><a class="section-link" href="{{ official_links.teachers }}">Преподаватели всех программ РГЭУ</a></p>
+      </section>
     {% endif %}
 
     {% if not about_topic or about_topic == 'science' %}

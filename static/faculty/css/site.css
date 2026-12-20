@@ -588,7 +588,29 @@ a:focus-visible, button:focus-visible {
 .section-records h3 + p { margin-top: 4px; }
 
 .program-card .program-meta { margin: 0 0 8px; }
+.program-profiles-title { margin: 12px 0 4px; font-size: .95rem; }
+.program-profiles { margin: 0 0 12px; padding-inline-start: 1.25rem; }
 .program-link { display: inline-block; margin-top: 10px; }
+
+.event-partners {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.event-partners li {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  text-align: center;
+}
+.event-partners img { display: block; width: 110px; height: 54px; object-fit: contain; }
 
 .catalog-form, .site-search-form, .news-filter-form {
   display: grid;

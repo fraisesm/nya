@@ -3,6 +3,8 @@ from io import BytesIO
 from django import forms
 from django.contrib import admin, messages
 from django.contrib.auth import get_user_model
+from django.contrib.auth.admin import GroupAdmin, UserAdmin
+from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Count, Q
@@ -20,10 +22,87 @@ from .event_import import IMPORTED_FIELDS
 from .flyers import FORMATS, PARTNER_LIMIT, flyer_partners, public_event_url, render_flyer
 from .mailing import queue_campaign, subscriber_profiles
 from .models import (
-    ApplicantCampaign, CampaignDelivery, Department, Document, EventPartner, FacultyEvent, FacultyProject, FeedbackMessage,
+    ApplicantCampaign, AssistantQuestion, CampaignDelivery, Department, Document, EventPartner, FacultyEvent, FacultyProject, FeedbackMessage,
     NewsCategory, NewsPost, Program, QuizAttempt, QuizChoice, QuizDirection, QuizQuestion, QuizSettings, SiteSuggestion,
 )
 from .search import filter_text
+
+
+EDITOR_GROUP = 'Редакторы сайта'
+
+
+class AdministratorOnly:
+    def has_module_permission(self, request):
+        return request.user.is_superuser
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_add_permission(self, request):
+        return request.user.is_superuser
+
+    def has_change_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_delete_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+
+User = get_user_model()
+admin.site.unregister(User)
+admin.site.unregister(Group)
+
+
+@admin.register(User)
+class FacultyUserAdmin(AdministratorOnly, UserAdmin):
+    actions = ('grant_editor', 'revoke_editor')
+
+    @admin.action(description='Выдать права редактора сайта', permissions=['change'])
+    @transaction.atomic
+    def grant_editor(self, request, queryset):
+        group = Group.objects.get(name=EDITOR_GROUP)
+        changed = 0
+        for user in queryset.filter(is_superuser=False):
+            user.groups.add(group)
+            if not user.is_staff:
+                user.is_staff = True
+                user.save(update_fields=['is_staff'])
+            self.log_change(request, user, 'Выданы права редактора сайта.')
+            changed += 1
+        self.message_user(request, f'Права редактора выданы: {changed}.', messages.SUCCESS)
+
+    @admin.action(description='Отозвать права редактора сайта', permissions=['change'])
+    @transaction.atomic
+    def revoke_editor(self, request, queryset):
+        group = Group.objects.get(name=EDITOR_GROUP)
+        changed = 0
+        for user in queryset.filter(is_superuser=False, groups=group):
+            user.groups.remove(group)
+            if user.is_staff and not (user.groups.exists() or user.user_permissions.exists()):
+                user.is_staff = False
+                user.save(update_fields=['is_staff'])
+            self.log_change(request, user, 'Отозваны права редактора сайта.')
+            changed += 1
+        self.message_user(request, f'Права редактора отозваны: {changed}.', messages.SUCCESS)
+
+
+@admin.register(Group)
+class FacultyGroupAdmin(AdministratorOnly, GroupAdmin):
+    pass
+
+
+@admin.register(AssistantQuestion)
+class AssistantQuestionAdmin(AdministratorOnly, admin.ModelAdmin):
+    list_display = ('question', 'topic', 'count', 'last_asked')
+    list_display_links = None
+    list_filter = ('topic', 'last_asked')
+    search_fields = ('question',)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
 
 
 def status_label(obj):
@@ -41,7 +120,7 @@ class DepartmentAdmin(admin.ModelAdmin):
 @admin.register(Program)
 class ProgramAdmin(admin.ModelAdmin):
     list_display = ('title', 'code', 'education_level', 'department', 'display_order', 'is_published')
-    search_fields = ('title', 'code')
+    search_fields = ('title', 'code', 'profiles')
     list_filter = ('is_published', 'education_level', 'department')
     list_select_related = ('department',)
 
@@ -121,7 +200,7 @@ class FacultyEventForm(forms.ModelForm):
 
 @admin.register(EventPartner)
 class EventPartnerAdmin(admin.ModelAdmin):
-    list_display = ('name', 'has_logo', 'event_count', 'source_url')
+    list_display = ('name', 'has_logo', 'auto_detect', 'event_count', 'source_url')
     search_fields = ('name', 'keywords')
 
     def get_search_results(self, request, queryset, search_term):

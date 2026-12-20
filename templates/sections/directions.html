@@ -1,6 +1,14 @@
 {% extends "section.html" %}
 
 {% block section_content %}
+  <nav class="section-index" aria-label="Обучение на факультете">
+    <ul class="nav-list">
+      <li><a class="section-link" href="{% url 'admissions' %}">Условия поступления</a></li>
+      <li><a class="section-link" href="{% url 'departments' %}">Кафедры</a></li>
+      <li><a class="section-link" href="{% url 'teachers' %}">Преподаватели</a></li>
+      <li><a class="section-link" href="{{ official_links.schedule }}">Расписание занятий</a></li>
+    </ul>
+  </nav>
   {% if programs or has_filters or filter_form.errors %}
   <div class="program-finder">
     <nav class="program-levels" aria-label="Уровень подготовки">
@@ -8,10 +16,14 @@
         <a class="pill" href="{% url 'directions' %}{% querystring catalog_query level=value %}"{% if active_level_value|default:'' == value %} aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
     </nav>
-    <form class="catalog-form" method="get" action="{% url 'directions' %}" aria-label="Отбор по кафедре">
+    <form class="catalog-form" method="get" action="{% url 'directions' %}" aria-label="Поиск программ">
       <input type="hidden" name="level" value="{{ active_level_value|default:'' }}">
       {{ filter_form.level.errors }}
-      {{ filter_form.q.errors }}
+      <div class="form-field">
+        {{ filter_form.q.label_tag }}
+        {{ filter_form.q }}
+        {{ filter_form.q.errors }}
+      </div>
       <div class="form-field">
         {{ filter_form.department.label_tag }}
         {{ filter_form.department }}
@@ -37,10 +49,16 @@
         <li class="direction-card program-card search-target{% cycle '' ' direction-card--blue' %}" id="program-{{ program.pk }}">
           <p class="program-meta">{{ program.code }} · {{ program.get_education_level_display }}</p>
           <h2>{{ program.title }}</h2>
+          {% if program.profile_names %}
+            <h3 class="program-profiles-title">Профили</h3>
+            <ul class="program-profiles">
+              {% for profile in program.profile_names %}<li>{{ profile }}</li>{% endfor %}
+            </ul>
+          {% endif %}
           {% if program.description %}<p>{{ program.description|linebreaksbr }}</p>{% endif %}
           {% if program.department.is_published %}<p>Кафедра: {{ program.department.name }}</p>{% endif %}
           {% if program.public_official_url %}
-            <a class="section-link program-link" href="{{ program.public_official_url }}">Официальная страница программы</a>
+            <a class="section-link program-link" href="{{ program.public_official_url }}">О программе на сайте РГЭУ</a>
           {% endif %}
           {% if request.user.is_authenticated %}
             {% if program.pk in favorite_program_ids %}

@@ -10,6 +10,10 @@ from .models import AccountProfile, AdmissionPlan, FacultyProject, ProjectApplic
 
 
 User = get_user_model()
+PUBLIC_ROLE_CHOICES = [
+    ('', 'Выбери'), (AccountProfile.Role.APPLICANT, AccountProfile.Role.APPLICANT.label),
+    (AccountProfile.Role.STUDENT, AccountProfile.Role.STUDENT.label),
+]
 
 
 class ProfileFields(forms.Form):
@@ -18,7 +22,7 @@ class ProfileFields(forms.Form):
     patronymic = forms.CharField(label='Отчество', max_length=150, required=False,
                                  widget=forms.TextInput(attrs={'autocomplete': 'additional-name'}))
     email = forms.EmailField(label='Электронная почта', max_length=254, widget=forms.EmailInput(attrs={'autocomplete': 'email'}))
-    role = forms.ChoiceField(label='Кто вы', choices=[('', 'Выбери'), *AccountProfile.Role.choices])
+    role = forms.ChoiceField(label='Кто вы', choices=PUBLIC_ROLE_CHOICES)
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -89,6 +93,11 @@ class RegistrationForm(ProfileFields, UserCreationForm):
 
 
 class ProfileForm(ProfileFields):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.initial.get('role') == AccountProfile.Role.OTHER:
+            self.fields['role'].choices = [*PUBLIC_ROLE_CHOICES, (AccountProfile.Role.OTHER, AccountProfile.Role.OTHER.label)]
+
     @transaction.atomic
     def save(self):
         user = User.objects.select_for_update().get(pk=self.user.pk)

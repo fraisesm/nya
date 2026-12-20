@@ -48,6 +48,36 @@ DEAN_OFFICE = {
     'email': 'dekanat_kt_ib@mail.ru',
 }
 
+FACULTY_TEACHERS = (
+    ('Информационные системы и прикладная информатика', 'Сергей Михайлович Щербаков',
+     'Заведующий кафедрой, доктор экономических наук, профессор.',
+     'https://rsue.ru/fakultety/FKTIB/kaf-ISIPI/'),
+    ('Прикладная математика и технологии искусственного интеллекта', 'Юлия Гарьевна Чернышова',
+     'Заведующая кафедрой, доктор экономических наук.',
+     'https://rsue.ru/fakultety/FKTIB/kaf-FIPM/'),
+    ('Информационные технологии и программирование', 'Елена Владимировна Ефимова',
+     'Заведующая кафедрой, кандидат экономических наук, доцент.',
+     'https://rsue.ru/fakultety/FKTIB/kaf-ITIZI/'),
+    ('Информационная безопасность', 'Юрий Владимирович Радченко',
+     'Заведующий кафедрой, кандидат экономических наук, доцент.',
+     'https://rsue.ru/fakultety/FKTIB/informatsionnoy-bezopasnosti/'),
+    ('Физическое воспитание, спорт и туризм', 'Элеонора Владимировна Мануйленко',
+     'Заведующая кафедрой, кандидат педагогических наук, доцент.',
+     'https://rsue.ru/fakultety/FKTIB/kaf-FVSIT/'),
+)
+
+PROGRAM_TEACHERS = (
+    ('01.03.02 · Математическое и программное обеспечение систем искусственного интеллекта',
+     'Алексей Олегович Серов ведёт методы компьютерной визуализации информации.',
+     'https://rsue.ru/sveden/employees/pps/matematicheskoe-i-programmnoe-obespechenie-sistem-iskusstvennogo-intellekta_op0191.html'),
+    ('09.04.04 · Системное и прикладное программное обеспечение',
+     'Елена Владимировна Ефимова руководит производственной научно-исследовательской практикой.',
+     'https://rsue.ru/sveden/employees/pps/sistemnoe-i-prikladnoe-programmnoe-obespechenie_op0073.html'),
+    ('10.03.01 · Организация и технология защиты информации',
+     'Юрий Владимирович Радченко ведёт сети и системы передачи информации.',
+     'https://rsue.ru/sveden/employees/pps/organizaciya-i-tehnologiya-zaschity-informacii-po-otrasli-ili-v-sfere-professionalynoy-deyate_op0024.html'),
+)
+
 DEAN_DEPARTMENTS = (
     {
         'anchor': 'full-time-office',

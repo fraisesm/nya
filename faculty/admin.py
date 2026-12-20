@@ -8,7 +8,7 @@ from django.utils import timezone
 CONTENT_SECTIONS = (
     ('Публикации', ('NewsPost', 'FacultyEvent', 'EventPartner', 'NewsCategory', 'FacultyProject')),
     ('Образование', ('Program', 'Department', 'Document')),
-    ('Обратная связь', ('FeedbackMessage', 'SiteSuggestion')),
+    ('Обратная связь', ('FeedbackMessage', 'SiteSuggestion', 'AssistantQuestion')),
     ('Рассылки', ('ApplicantCampaign',)),
     ('Профориентационный тест', ('QuizSettings', 'QuizDirection', 'QuizQuestion', 'QuizAttempt')),
 )

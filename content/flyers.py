@@ -58,7 +58,7 @@ def flyer_partners(event):
     if not event.detect_partners or len(selected) >= PARTNER_LIMIT:
         return selected
     fields = tuple(map(partner_words, (event.title, event.description, event.organizer)))
-    catalogue = EventPartner.objects.exclude(pk__in=[partner.pk for partner in selected])
+    catalogue = EventPartner.objects.filter(auto_detect=True).exclude(pk__in=[partner.pk for partner in selected])
     for partner in catalogue.iterator():
         terms = map(partner_words, (partner.name, *partner.keywords.splitlines()))
         if any(len(term.strip()) >= 3 and any(term in field for field in fields) for term in terms):
@@ -186,7 +186,7 @@ def render_flyer(event, output, public_url=''):
         fit_text(62, date_top + 94, venue, 676, 60 if partners else 75, 24)
 
     if partners:
-        text(44, 644, 'СООРГАНИЗАТОРЫ', 14, ink, True)
+        text(44, 644, 'СООРГАНИЗАТОРЫ И ПАРТНЁРЫ', 14, ink, True)
         columns = min(5, len(partners))
         cell = 720 / columns
         for index, partner in enumerate(partners):

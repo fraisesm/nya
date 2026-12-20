@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import Group, Permission
 from django.contrib.admin.models import DELETION, LogEntry
 from django.test import TestCase
 from django.urls import reverse
@@ -56,6 +56,28 @@ class FacultyAdminTests(TestCase):
         self.assertNotContains(response, 'Новые предложения')
         self.assertNotContains(response, 'Предстоящие события')
         self.assertEqual(self.client.get(reverse('admin:content_feedbackmessage_changelist')).status_code, 403)
+
+    def test_only_administrator_can_grant_and_revoke_editor_access(self):
+        users = get_user_model().objects
+        member = users.create_user(username='new-member')
+        users_url = reverse('admin:auth_user_changelist')
+        group = Group.objects.get(name='Редакторы сайта')
+        self.editor.user_permissions.add(Permission.objects.get(codename='change_user'))
+        self.client.force_login(self.editor)
+        self.assertEqual(self.client.post(users_url, {'action': 'grant_editor', '_selected_action': member.pk}).status_code, 403)
+        self.assertEqual(self.client.get(reverse('admin:content_assistantquestion_changelist')).status_code, 403)
+        self.assertFalse(users.get(pk=member.pk).is_staff)
+        self.assertFalse(group.user_set.filter(pk=member.pk).exists())
+
+        self.client.force_login(self.admin)
+        self.assertRedirects(self.client.post(users_url, {'action': 'grant_editor', '_selected_action': member.pk}), users_url)
+        editor = users.get(pk=member.pk)
+        self.assertTrue(editor.is_staff)
+        self.assertTrue(editor.has_perm('content.change_program'))
+        self.assertFalse(editor.has_perm('auth.change_user'))
+        self.assertRedirects(self.client.post(users_url, {'action': 'revoke_editor', '_selected_action': member.pk}), users_url)
+        self.assertFalse(users.get(pk=member.pk).is_staff)
+        self.assertFalse(group.user_set.filter(pk=member.pk).exists())
 
     def test_quiz_reset_confirms_scope_and_records_deletions(self):
         student = get_user_model().objects.create_user(username='student')

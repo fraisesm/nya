@@ -63,6 +63,21 @@
       {% endif %}
     </section>
   </div>
+  {% if event_partners %}
+    <section class="section-card" aria-labelledby="event-partners-title">
+      <h2 id="event-partners-title">Соорганизаторы и партнёры</h2>
+      <ul class="event-partners">
+        {% for partner in event_partners %}
+          <li>
+            {% if partner.logo %}
+              <img src="{{ partner.logo.url }}" alt="" width="110" height="54" loading="lazy">
+            {% endif %}
+            <span>{{ partner.name }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
   <p class="event-detail-actions">
     <a class="pill" href="{% url 'events' %}">Все события</a>
     {% if user.is_staff and perms.content.change_facultyevent %}

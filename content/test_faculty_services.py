@@ -5,7 +5,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .management.commands.import_faculty_events import parse_open_day, parse_report_date, parse_science_events
-from .models import Department, Document, FacultyEvent, Program
+from .models import AssistantQuestion, Department, Document, FacultyEvent, Program
 
 
 class FacultyAssistantTests(TestCase):
@@ -30,6 +30,14 @@ class FacultyAssistantTests(TestCase):
 
     def ask(self, question, **context):
         return self.client.post(reverse('faculty-assistant'), {'question': question, **context}).json()
+
+    def test_statistics_aggregate_questions_without_contact_details(self):
+        self.ask('Как узнать расписание?  student@example.com +7 (863) 111-22-33')
+        self.ask('КАК УЗНАТЬ РАСПИСАНИЕ?')
+        question = AssistantQuestion.objects.get()
+        self.assertEqual(question.question, 'как узнать расписание')
+        self.assertEqual(question.topic, 'schedule')
+        self.assertEqual(question.count, 2)
 
     def test_comparison_easter_egg_works_beyond_a_single_university(self):
         cases = ('РИНХ или ДГТУ?', 'ЮФУ vs РГЭУ', 'МГУ или ВШЭ?', 'РИНХ / Неизвестный вуз',

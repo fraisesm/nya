@@ -184,7 +184,7 @@
 .program-levels { display: flex; flex-wrap: wrap; gap: 8px; }
 .program-levels [aria-current] { background: var(--navy); color: var(--white); }
 .program-finder .catalog-form {
-  grid-template-columns: minmax(0, 26rem) auto;
+  grid-template-columns: minmax(0, 21rem) minmax(0, 23rem) auto;
   align-items: end;
   justify-content: start;
   gap: 10px;

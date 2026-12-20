@@ -14,8 +14,8 @@ SECTIONS = (
     },
     {
         'slug': 'directions',
-        'label': 'Направления',
-        'title': 'Направления подготовки',
+        'label': 'Обучение',
+        'title': 'Программы подготовки',
         'parent_slug': 'admissions',
         'parent_label': 'Абитуриентам',
     },
@@ -71,10 +71,11 @@ NAVIGATION = (
         *((slug, '', label) for slug, label in ABOUT_PAGES.items()),
         ('dean-office', '', 'Деканат'),
     )),
+    ('directions', ()),
     ('admissions', (
         ('admissions', 'admission-process', 'Поступление'),
         ('admission-documents', '', 'Документы'),
-        ('directions', '', 'Направления подготовки'),
+        ('directions', '', 'Программы подготовки'),
         ('admissions', 'admission-faq', 'Частые вопросы'),
     )),
     ('students', (

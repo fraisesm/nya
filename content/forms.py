@@ -13,6 +13,10 @@ class SearchForm(forms.Form):
 
 
 class ProgramFilterForm(SearchForm):
+    q = forms.CharField(
+        label='Код, название или профиль', max_length=200, required=False,
+        widget=forms.TextInput(attrs={'type': 'search'}),
+    )
     level = forms.ChoiceField(
         label='Уровень образования',
         choices=[('', 'Все уровни'), *Program.EducationLevel.choices],

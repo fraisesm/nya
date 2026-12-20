@@ -66,6 +66,7 @@ class Program(models.Model):
         'Уровень образования', max_length=20, choices=EducationLevel.choices
     )
     description = models.TextField('Краткое описание', blank=True)
+    profiles = models.TextField('Профили', blank=True, help_text='По одному профилю на строку.')
     department = models.ForeignKey(
         Department,
         verbose_name='Кафедра',
@@ -87,6 +88,25 @@ class Program(models.Model):
     @property
     def public_official_url(self):
         return public_web_url(self.official_url)
+
+    @property
+    def profile_names(self):
+        return [line.strip() for line in self.profiles.splitlines() if line.strip()]
+
+
+class AssistantQuestion(models.Model):
+    question = models.CharField('Вопрос', max_length=400, unique=True)
+    topic = models.CharField('Последняя тема ответа', max_length=40)
+    count = models.PositiveIntegerField('Число запросов', default=1)
+    last_asked = models.DateTimeField('Последний запрос', default=timezone.now)
+
+    class Meta:
+        verbose_name = 'Вопрос помощнику'
+        verbose_name_plural = 'Популярные вопросы помощнику'
+        ordering = ('-count', '-last_asked', 'pk')
+
+    def __str__(self):
+        return self.question
 
 
 class Document(models.Model):
@@ -164,6 +184,10 @@ class EventPartner(models.Model):
     name = models.CharField('Название', max_length=100, unique=True)
     keywords = models.TextField('Названия и сокращения для поиска', max_length=1000, blank=True,
                                 help_text='Один вариант на строку. Полное название ищется автоматически.')
+    auto_detect = models.BooleanField(
+        'Подбирать по тексту события', default=True,
+        help_text='При выключенной отметке соорганизатора можно выбрать вручную.',
+    )
     logo = models.ImageField('Логотип', upload_to='event-partners/', blank=True, validators=[
         FileExtensionValidator(('png', 'webp', 'jpg', 'jpeg')), validate_partner_logo_size,
     ])

@@ -2,7 +2,9 @@ from urllib.parse import quote
 
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
 
+from content.education import PROGRAM_DETAILS
 from content.models import DOCUMENT_MAX_SIZE_MB, Department, Document, Program
 
 from .import_faculty_news import RSUE, fetch
@@ -30,6 +32,7 @@ PROGRAMS = (
     ('09.04.03', 'Прикладная информатика', MASTER, 0, 'Прикладные информационные системы и цифровые технологии.'),
     ('09.04.04', 'Программная инженерия', MASTER, 2, 'Проектирование и развитие программных систем.'),
     ('10.04.01', 'Информационная безопасность', MASTER, 3, 'Методы защиты информации и управление информационной безопасностью.'),
+    ('2.3.6', 'Методы и системы защиты информации, информационная безопасность', Program.EducationLevel.POSTGRADUATE, 3, ''),
 )
 
 STUDENTS = Document.Section.STUDENTS
@@ -76,6 +79,7 @@ DOCUMENTS = (
 )
 
 
+@transaction.atomic
 def load_catalog():
     departments = [
         Department.objects.get_or_create(
@@ -83,11 +87,20 @@ def load_catalog():
         )[0]
         for position, (name, description) in enumerate(DEPARTMENTS)
     ]
-    for position, (code, title, level, department, description) in enumerate(PROGRAMS):
-        Program.objects.get_or_create(code=code, defaults={
+    for position, (code, title, level, department, previous_description) in enumerate(PROGRAMS):
+        description, profiles, official_url = PROGRAM_DETAILS[code]
+        program, created = Program.objects.get_or_create(code=code, defaults={
             'title': title, 'education_level': level, 'department': departments[department],
-            'description': description, 'display_order': position, 'is_published': True,
+            'description': description, 'profiles': '\n'.join(profiles), 'official_url': official_url,
+            'display_order': position, 'is_published': True,
         })
+        if created:
+            continue
+        # Обновляем исходные карточки, сохраняя поля, которые меняла редакция.
+        programs = Program.objects.filter(pk=program.pk)
+        programs.filter(description__in=('', previous_description)).update(description=description)
+        programs.filter(profiles='').update(profiles='\n'.join(profiles))
+        programs.filter(official_url='').update(official_url=official_url)
 
 
 class Command(BaseCommand):
@@ -95,10 +108,13 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument('--links-only', action='store_true', help='Добавить ссылки на документы без скачивания.')
+        parser.add_argument('--catalog-only', action='store_true', help='Обновить только кафедры и программы.')
 
     def handle(self, *args, **options):
         load_catalog()
         self.stdout.write(f'Каталог: {len(DEPARTMENTS)} кафедр, {len(PROGRAMS)} направлений')
+        if options['catalog_only']:
+            return
         failures = []
         added = downloaded = 0
         for position, (section, title, filename, path) in enumerate(DOCUMENTS):
