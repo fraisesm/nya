@@ -98,6 +98,7 @@ class AssistantQuestion(models.Model):
     question = models.CharField('Вопрос', max_length=400, unique=True)
     topic = models.CharField('Последняя тема ответа', max_length=40)
     count = models.PositiveIntegerField('Число запросов', default=1)
+    unanswered_count = models.PositiveIntegerField('Без ответа', default=0)
     last_asked = models.DateTimeField('Последний запрос', default=timezone.now)
 
     class Meta:

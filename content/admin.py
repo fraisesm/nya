@@ -17,6 +17,7 @@ from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 from django.views.decorators.http import require_http_methods, require_safe
 
+from .assistant_log import unanswered_suggestions
 from .event_checklists import EventKind
 from .event_import import IMPORTED_FIELDS
 from .flyers import FORMATS, PARTNER_LIMIT, flyer_partners, public_event_url, render_flyer
@@ -93,10 +94,17 @@ class FacultyGroupAdmin(AdministratorOnly, GroupAdmin):
 
 @admin.register(AssistantQuestion)
 class AssistantQuestionAdmin(AdministratorOnly, admin.ModelAdmin):
-    list_display = ('question', 'topic', 'count', 'last_asked')
+    change_list_template = 'admin/assistant_questions.html'
+    list_display = ('question', 'topic', 'count', 'unanswered_count', 'last_asked')
     list_display_links = None
     list_filter = ('topic', 'last_asked')
     search_fields = ('question',)
+
+    def changelist_view(self, request, extra_context=None):
+        response = super().changelist_view(request, extra_context=extra_context)
+        if 'cl' in getattr(response, 'context_data', {}):
+            response.context_data.update(unanswered_suggestions())
+        return response
 
     def has_add_permission(self, request):
         return False

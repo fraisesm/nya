@@ -1,0 +1,31 @@
+{% extends "admin/change_list.html" %}
+{% block content %}
+  <section class="module assistant-suggestions" aria-labelledby="assistant-suggestions-title">
+    <h2 id="assistant-suggestions-title">Что добавить в ответы помощника</h2>
+    {% if suggested_questions %}
+      <div class="assistant-suggestions-grid">
+        <div>
+          <h3>Частые вопросы без ответа</h3>
+          <ul>
+          {% for question, count in suggested_questions %}
+            <li><a href="?q={{ question|urlencode }}">{{ question }}</a> · {{ count }}</li>
+          {% endfor %}
+          </ul>
+        </div>
+        {% if suggested_keywords %}
+          <div>
+            <h3>Ключевые слова</h3>
+            <ul class="assistant-keywords">
+              {% for word, count in suggested_keywords %}
+                <li><a href="?q={{ word|urlencode }}">{{ word }}</a> · {{ count }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+      </div>
+    {% else %}
+      <p>Подборка появится после первых вопросов без ответа.</p>
+    {% endif %}
+  </section>
+  {{ block.super }}
+{% endblock %}

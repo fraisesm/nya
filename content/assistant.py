@@ -10,6 +10,7 @@ from django.utils.formats import date_format
 
 from faculty.resources import ADMISSIONS_OFFICE, DEAN_DEPARTMENTS, DEAN_OFFICE, OFFICIAL_LINKS
 
+from .assistant_jokes import JOKE_COLLECTIONS, JOKE_CURSORS
 from .models import Document, FacultyEvent, Program
 
 
@@ -67,16 +68,10 @@ CONTACT = 'контакт* телефон* номер* позвон* звон* �
 OFFICE_HOURS = 'график* час* работает* открыто* суббот* воскресень*'
 FOLLOW_UP = 'где когда сколько какие какой как можно а что еще а+если нужен* надо+ли'
 FOLLOW_UP_START = {'а', 'и', 'еще'}
-JOKE_REQUEST = 'анекдот* пошут* шутку шутки штирлиц*'
-STIRLITZ_JOKES = (
-    'Штирлиц зашифровал свою шпаргалку. На экзамене он понял, что ключ остался дома. '
-    'Так Штирлиц впервые ответил всё своими словами.',
-    'Штирлиц сменил пароль от Wi-Fi на «не знаю». Через минуту весь этаж уже знал пароль.',
-    'Штирлиц отправил преподавателю пустой файл. «Доклад невидим», — подумал Штирлиц. '
-    '«Оценка тоже», — подумал преподаватель.',
-    'Штирлиц пришёл на пару на час раньше. Впервые провалиться на явке ему помогло вчерашнее расписание.',
-)
-JOKE_TOPICS = tuple(f'joke-{index}' for index in range(len(STIRLITZ_JOKES)))
+JOKE_REQUEST = 'анекдот* пошут* шутк*'
+JOKE_TRIO = ('русск*', 'немец немц* немецк*', 'француз*')
+JOKE_FOLLOW_UP = 'еще следующ* друг*'
+JOKE_OFFER_AFTER = 3
 RINH_REPLIES = (
     'РИНХ, конечно! Слава РИНХу, остальные — говно. 🐸',
     'РИНХ побеждает со счётом 1931:0. Остальные — говно, жаба КТиИБ проверила протокол. 🐸',
@@ -132,7 +127,7 @@ DOMAIN_TRIGGERS = (
     *PROGRAM_NAMES, *LEVELS.values(),
     ADMISSION_COMPLEX, STUDENT_COMPLEX, CONDITIONS, CONTACT, OFFICE_HOURS,
     MODEL_QUESTIONS, SOURCE_QUESTIONS, IDENTITY_QUESTIONS, CAPABILITY_QUESTIONS,
-    JOKE_REQUEST, *(triggers for triggers, _ in CASUAL_REPLIES),
+    JOKE_REQUEST, 'штирлиц* осьминог*', *JOKE_TRIO, *(triggers for triggers, _ in CASUAL_REPLIES),
     'документ* календар* заоч* очн*',
 )
 TOKEN_TRIGGERS = frozenset(
@@ -234,13 +229,13 @@ OFFICIAL_SOURCES = {
 }
 
 
-def reply(text, *links, topic='', sources=None):
+def reply(text, *links, topic='', sources=None, recognized=True):
     if sources is None:
         sources = [link for link in links if link['href'].startswith(('/', 'https://'))]
         if links and topic in OFFICIAL_SOURCES:
             sources.append(official_link(*OFFICIAL_SOURCES[topic]))
     sources = list({source['href']: source for source in sources}.values())
-    return {'answer': text, 'links': links, 'sources': sources, 'topic': topic}
+    return {'answer': text, 'links': links, 'sources': sources, 'topic': topic, 'recognized': recognized}
 
 
 def document_reply(topic):
@@ -386,9 +381,12 @@ def profile_reply(tokens, context):
     return None
 
 
-def joke_reply(context):
-    index = (JOKE_TOPICS.index(context) + 1) % len(JOKE_TOPICS) if context in JOKE_TOPICS else 0
-    return reply(STIRLITZ_JOKES[index], topic=JOKE_TOPICS[index])
+def joke_reply(context, series=''):
+    previous, index = JOKE_CURSORS.get(context, ('joke-mixed', -1))
+    series = series or previous
+    jokes = JOKE_COLLECTIONS[series]
+    index = (index + 1) % len(jokes) if series == previous else 0
+    return reply(jokes[index], topic=f'{series}-{index}')
 
 
 def rinh_comparison(question, tokens, context):
@@ -407,23 +405,32 @@ def rinh_comparison(question, tokens, context):
     ) or ('и' in tokens and score(tokens, 'сравн*')))
 
 
-def fact_reply(context, prefix=''):
+def fact_reply(context, prefix='', recognized=True):
     index = (FACT_TOPICS.index(context) + 1) % len(FACT_TOPICS) if context in FACT_TOPICS else 0
     text, label, source = UNIVERSITY_FACTS[index]
-    return reply(f'{prefix}{text}', topic=FACT_TOPICS[index], sources=[official_link(label, source)])
+    return reply(f'{prefix}{text}', topic=FACT_TOPICS[index], sources=[official_link(label, source)], recognized=recognized)
 
 
 def answer_part(question, page, context):
     tokens = question_tokens(question)
     if not tokens:
-        return reply('Напиши вопрос словами, например «Где взять справку об обучении?»', topic=context)
+        return reply('Напиши вопрос словами, например «Где взять справку об обучении?»', topic=context, recognized=False)
     greetings = {'привет', 'здравствуйте', 'добрый', 'доброе', 'день', 'вечер', 'утро'}
     if set(tokens) <= greetings | {'спасибо', 'благодарю', 'понял', 'поняла'}:
         text = ('Пожалуйста! Если нужно, задай уточняющий вопрос.' if {'спасибо', 'благодарю'} & set(tokens)
                 else 'Привет! Подскажу про поступление, расписание, документы и события факультета.')
         return reply(text, topic=context)
-    if score(tokens, 'штирлиц*') and score(tokens, 'анекдот* пошут* шутк* смешн* расскажи'):
-        return joke_reply(context)
+    stirlitz = score(tokens, 'штирлиц*')
+    octopus = score(tokens, 'осьминог*')
+    joke_requested = score(tokens, JOKE_REQUEST)
+    another_joke = context in JOKE_CURSORS and len(tokens) <= 4 and score(tokens, JOKE_FOLLOW_UP)
+    story_requested = joke_requested or another_joke or 'про' in tokens or score(tokens, 'расскаж*')
+    if stirlitz and (story_requested or octopus or len(tokens) == 1):
+        return joke_reply(context, 'joke-octopus' if octopus else 'joke')
+    if octopus and story_requested:
+        return joke_reply(context, 'joke-octopus')
+    if story_requested and all(score(tokens, variant) for variant in JOKE_TRIO):
+        return joke_reply(context, 'joke-trio')
     if rinh_comparison(question, tokens, context):
         index = (RINH_TOPICS.index(context) + 1) % len(RINH_TOPICS) if context in RINH_TOPICS else 0
         return reply(RINH_REPLIES[index], topic=RINH_TOPICS[index])
@@ -488,9 +495,7 @@ def answer_part(question, page, context):
     if context == 'documents' and admission:
         topic, weight = 'admission-documents', 1
     if not weight:
-        if score(tokens, JOKE_REQUEST) or (
-            context in JOKE_TOPICS and score(tokens, 'еще следующ* друг* давай+еще')
-        ):
+        if joke_requested or another_joke:
             return joke_reply(context)
         for triggers, text in CASUAL_REPLIES:
             if score(tokens, triggers):
@@ -523,12 +528,21 @@ def answer_part(question, page, context):
                      sources=[official_link(label, source) for _, label, source in UNIVERSITY_FACTS[:2]])
     if score(tokens, SPAM) or re.fullmatch(r'([а-яa-z])\1{3,}', ''.join(tokens)):
         return reply('Пожалуйста, не издевайся над помощником 🙂 Лучше спроси про учёбу, документы или поступление.', topic=context)
-    return fact_reply(context, 'Не разобрала вопрос. Уточни тему, например «события» или «расписание».\n\nФакт о РГЭУ: ')
+    return fact_reply(context, 'Не разобрала вопрос. Уточни тему, например «события» или «расписание».\n\nФакт о РГЭУ: ',
+                      recognized=False)
 
 
-def answer_question(question, page='', context=''):
-    if context not in TOPICS and context not in JOKE_TOPICS + RINH_TOPICS + FACT_TOPICS and context not in {'dean-part', 'dean-full', 'documents', 'profile', 'university'}:
+def answer_question(question, page='', context='', misses=0):
+    if (context not in TOPICS and context not in JOKE_CURSORS and context not in RINH_TOPICS + FACT_TOPICS
+            and context not in {'dean-part', 'dean-full', 'documents', 'profile', 'university'}):
         context = ''
+    if misses == JOKE_OFFER_AFTER:
+        short_answer = ' '.join(tokenize(question))
+        if short_answer in {'да', 'давай', 'да давай', 'с удовольствием', 'конечно'}:
+            return {**joke_reply(context, 'joke-mixed'), 'misses': 0, 'suggest_joke': False}
+        if short_answer in {'нет', 'не надо', 'нет спасибо'}:
+            return {**reply('Хорошо. Если захочешь вернуться к вопросу, напиши его другими словами.', topic=context),
+                    'misses': 0, 'suggest_joke': False}
     parts = [part.strip() for part in QUESTION_BREAK.split(question) if part.strip()]
     replies = []
     for part in (parts or [question])[:3]:
@@ -538,4 +552,12 @@ def answer_question(question, page='', context=''):
             replies.append(result)
     links = {link['href']: link for result in replies for link in result['links']}
     sources = [source for result in replies for source in result['sources']]
-    return reply('\n\n'.join(result['answer'] for result in replies), *links.values(), topic=context, sources=sources)
+    recognized = any(result['recognized'] for result in replies)
+    suggest_joke = not recognized and misses == JOKE_OFFER_AFTER - 1
+    text = '\n\n'.join(result['answer'] for result in replies)
+    if suggest_joke:
+        text = 'Пока не поняла, что ты хочешь узнать. Попробуй спросить иначе. Хочешь, расскажу шутку?'
+        links = {}
+        sources = []
+    answer = reply(text, *links.values(), topic=context, sources=sources, recognized=recognized)
+    return {**answer, 'misses': 0 if recognized else min(misses + 1, JOKE_OFFER_AFTER), 'suggest_joke': suggest_joke}

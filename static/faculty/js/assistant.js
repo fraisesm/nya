@@ -11,6 +11,7 @@
     const examples = panel.querySelector(".assistant-examples");
     const viewport = window.visualViewport;
     let topic = "";
+    let misses = 0;
 
     function syncViewport() {
       if (!viewport || panel.hidden) return;
@@ -51,11 +52,14 @@
       }
     });
 
+    function ask(question) {
+      if (submit.disabled) return;
+      input.value = question;
+      form.requestSubmit();
+    }
+
     examples.querySelectorAll("[data-assistant-question]").forEach((button) => {
-      button.addEventListener("click", () => {
-        input.value = button.dataset.assistantQuestion;
-        form.requestSubmit();
-      });
+      button.addEventListener("click", () => ask(button.dataset.assistantQuestion));
     });
 
     form.addEventListener("submit", async (event) => {
@@ -66,6 +70,7 @@
       const fields = new FormData(form);
       fields.set("question", question);
       if (topic) fields.set("topic", topic);
+      if (misses) fields.set("misses", String(misses));
       input.value = "";
       submit.disabled = true;
       examples.hidden = true;
@@ -76,7 +81,19 @@
         const data = await response.json();
         if (!response.ok || typeof data.answer !== "string") throw new Error("Missing answer");
         topic = typeof data.topic === "string" ? data.topic : "";
+        misses = Number.isInteger(data.misses) ? data.misses : 0;
         const message = addMessage(data.answer);
+        if (data.suggest_joke === true) {
+          const actions = document.createElement("div");
+          actions.className = "assistant-links";
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "pill";
+          button.textContent = "Рассказать шутку";
+          button.addEventListener("click", () => ask("Расскажи шутку"));
+          actions.append(button);
+          message.append(actions);
+        }
         const sources = data.sources || [];
         const sourceUrls = new Set(sources.map(source => source.href));
         const links = buildLinks((data.links || []).filter(link => !sourceUrls.has(link.href)));

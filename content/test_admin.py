@@ -7,7 +7,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import FacultyEvent, FeedbackMessage, NewsPost, QuizAttempt, SiteSuggestion
+from .models import AssistantQuestion, FacultyEvent, FeedbackMessage, NewsPost, QuizAttempt, SiteSuggestion
 
 
 class FacultyAdminTests(TestCase):
@@ -78,6 +78,19 @@ class FacultyAdminTests(TestCase):
         self.assertRedirects(self.client.post(users_url, {'action': 'revoke_editor', '_selected_action': member.pk}), users_url)
         self.assertFalse(users.get(pk=member.pk).is_staff)
         self.assertFalse(group.user_set.filter(pk=member.pk).exists())
+
+    def test_assistant_suggestions_show_unanswered_questions_and_keywords(self):
+        AssistantQuestion.objects.create(question='где шахматы', topic='fact-0', count=5, unanswered_count=3)
+        AssistantQuestion.objects.create(question='можно ли шахматы', topic='fact-1', count=2, unanswered_count=2)
+        AssistantQuestion.objects.create(question='где расписание', topic='schedule', count=10)
+        self.client.force_login(self.admin)
+        url = reverse('admin:content_assistantquestion_changelist')
+        response = self.client.get(url)
+        self.assertContains(response, 'Что добавить в ответы помощника')
+        self.assertEqual(response.context['suggested_questions'], [('где шахматы', 3), ('можно ли шахматы', 2)])
+        self.assertEqual(response.context['suggested_keywords'], [('шахматы', 5)])
+        filtered = self.client.get(url, {'q': 'шахматы'})
+        self.assertEqual(filtered.context['cl'].result_count, 2)
 
     def test_quiz_reset_confirms_scope_and_records_deletions(self):
         student = get_user_model().objects.create_user(username='student')

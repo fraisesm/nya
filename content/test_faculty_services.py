@@ -60,6 +60,43 @@ class FacultyAssistantTests(TestCase):
         self.assertIn('Штирлиц', second['answer'])
         self.assertNotEqual(first['answer'], second['answer'])
 
+    def test_assistant_offers_a_joke_once_after_three_misses(self):
+        context = {'topic': '', 'misses': 0}
+        for miss in range(1, 5):
+            result = self.ask('Жирафф', **context)
+            self.assertFalse(result['recognized'])
+            self.assertEqual(result['suggest_joke'], miss == 3)
+            context = {key: result[key] for key in context}
+        self.assertEqual(AssistantQuestion.objects.get(question='жирафф').unanswered_count, 4)
+        accepted = self.ask('Да, давай', **context)
+        self.assertTrue(accepted['topic'].startswith('joke-mixed-'))
+        self.assertEqual(accepted['misses'], 0)
+        declined = self.ask('Нет, спасибо', **context)
+        self.assertFalse(declined['suggest_joke'])
+        self.assertEqual(declined['misses'], 0)
+        responded = self.ask('Где расписание? Жирафф?', topic='', misses=2)
+        self.assertEqual(responded['misses'], 0)
+        self.assertFalse(responded['suggest_joke'])
+
+    def test_joke_collections_rotate_without_repeating(self):
+        for prompt, total in (
+            ('Расскажи шутку', 16),
+            ('Расскажи анекдот про Штирлица', 9),
+            ('Про Штирлица и осьминога', 2),
+            ('Анекдот про русского, немца и француза', 5),
+        ):
+            with self.subTest(prompt=prompt):
+                turn = self.ask(prompt)
+                first = turn['answer']
+                heard = {first}
+                for _ in range(total - 1):
+                    turn = self.ask('Ещё один', topic=turn['topic'])
+                    heard.add(turn['answer'])
+                self.assertEqual(len(heard), total)
+                self.assertEqual(self.ask('Ещё один', topic=turn['topic'])['answer'], first)
+                if total == 9:
+                    self.assertEqual(sum('осьминог' in joke.casefold() for joke in heard), 2)
+
     def test_casual_chat_does_not_get_in_the_way_of_a_real_question(self):
         self.assertIn('мог промахнуться', self.ask('Ты тупой?')['answer'].lower())
         self.assertIn('Космическую делегацию', self.ask('У вас есть НЛО?')['answer'])

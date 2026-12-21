@@ -11,7 +11,7 @@ from django.views.decorators.http import require_POST
 
 from faculty.resources import FACULTY_TEACHERS, OFFICIAL_LINKS, PROGRAM_TEACHERS
 
-from .assistant import answer_question
+from .assistant import JOKE_OFFER_AFTER, answer_question
 from .assistant_log import record_question
 from .flyers import flyer_partners
 from .forms import FeedbackForm, NewsFilterForm, ProgramFilterForm, SearchForm
@@ -29,8 +29,10 @@ def faculty_assistant(request):
     question = request.POST.get('question', '').strip()
     if not question or len(question) > 400:
         return JsonResponse({'answer': 'Введи вопрос длиной от 1 до 400 символов.'}, status=400)
-    answer = answer_question(question, request.POST.get('page', ''), request.POST.get('topic', ''))
-    record_question(question, answer['topic'])
+    missed = request.POST.get('misses', '')
+    misses = int(missed) if missed in {'1', '2', str(JOKE_OFFER_AFTER)} else 0
+    answer = answer_question(question, request.POST.get('page', ''), request.POST.get('topic', ''), misses=misses)
+    record_question(question, answer['topic'], recognized=answer['recognized'])
     return JsonResponse(answer)
 
 

@@ -78,6 +78,27 @@ body, body.login { background: var(--faculty-canvas); }
 }
 
 .main > .content { min-width: 0; }
+.assistant-suggestions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 12px 24px;
+  padding: 12px 16px;
+  overflow-wrap: anywhere;
+}
+.assistant-suggestions-grid h3 { margin-top: 0; }
+.assistant-suggestions-grid ul { margin: 0; padding: 0; list-style: none; }
+.assistant-suggestions-grid li { list-style: none; margin-bottom: 6px; }
+.assistant-suggestions-grid .assistant-keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.assistant-keywords li {
+  margin: 0;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--selected-row);
+}
 #container #content { padding: clamp(16px, 2.8vw, 36px); }
 #content > h1 {
   color: var(--body-fg);
