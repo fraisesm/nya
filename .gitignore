@@ -19,6 +19,8 @@ htmlcov/
 node_modules/
 /static/faculty/build/
 /staticfiles/
+/design-preview/
+/*.fig
 
 Thumbs.db
 Desktop.ini
